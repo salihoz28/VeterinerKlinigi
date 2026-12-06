@@ -1,0 +1,43 @@
+﻿@model VeterinerKlinigi.Models.VeterinerEkleFormu
+
+@{
+    ViewData["Title"] = "Veteriner hekim ekle";
+}
+
+<h1>Veteriner hekim ekle</h1>
+
+@if (TempData["BasariMesaji"] is string mesaj)
+{
+    <div class="alert alert-success" role="status">@mesaj</div>
+}
+
+<form asp-action="Ekle" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="KullaniciId" class="form-label">Kullanıcı hesabı</label>
+        <select asp-for="KullaniciId" asp-items="ViewBag.Hesaplar" class="form-select">
+            <option value="">Bir hesap seç</option>
+        </select>
+        <span asp-validation-for="KullaniciId" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="AdSoyad" class="form-label">Ad soyad</label>
+        <input asp-for="AdSoyad" class="form-control" />
+        <span asp-validation-for="AdSoyad" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="UzmanlikAlani" class="form-label">Uzmanlık alanı</label>
+        <input asp-for="UzmanlikAlani" class="form-control" />
+        <span asp-validation-for="UzmanlikAlani" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Listeye dön</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

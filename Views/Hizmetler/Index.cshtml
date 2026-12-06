@@ -1,0 +1,28 @@
+@model IReadOnlyList<Hizmet>
+@using System.Globalization
+@{
+    ViewData["Title"] = "Klinik hizmetleri";
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<h1>Klinik hizmetleri</h1>
+<p>Gösterilen süre ve ücretler örnektir.</p>
+<table>
+    <thead>
+        <tr>
+            <th scope="col">Hizmet</th>
+            <th scope="col">Süre</th>
+            <th scope="col">Ücret</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var hizmet in Model)
+        {
+            <tr>
+                <th scope="row">@hizmet.Ad</th>
+                <td>@hizmet.SureDakika dk</td>
+                <td>@hizmet.Ucret.ToString("C", turkce)</td>
+            </tr>
+        }
+    </tbody>
+</table>

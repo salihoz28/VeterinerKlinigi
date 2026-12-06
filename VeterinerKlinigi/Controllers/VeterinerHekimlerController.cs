@@ -34,6 +34,53 @@ public class VeterinerHekimlerController : Controller
         return View(hekimler);
     }
     [HttpGet]
+    public async Task<IActionResult> Duzenle([FromRoute] int id)
+    {
+        var hekim = await _context.VeterinerHekimler.FindAsync(id);
+
+        if (hekim is null)
+        {
+            return NotFound();
+        }
+
+        var form = new VeterinerDuzenleFormu
+        {
+            Id = hekim.Id,
+            AdSoyad = hekim.AdSoyad,
+            UzmanlikAlani = hekim.UzmanlikAlani
+        };
+
+        return View(form);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Duzenle(
+        [FromRoute] int id,
+        VeterinerDuzenleFormu form)
+    {
+        var hekim = await _context.VeterinerHekimler.FindAsync(id);
+
+        if (hekim is null)
+        {
+            return NotFound();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            form.Id = hekim.Id;
+            return View(form);
+        }
+
+        hekim.AdSoyad = form.AdSoyad.Trim();
+        hekim.UzmanlikAlani = form.UzmanlikAlani.Trim();
+
+        await _context.SaveChangesAsync();
+
+        TempData["BasariMesaji"] = "Veteriner hekim bilgileri güncellendi.";
+        return RedirectToAction(nameof(Index));
+    }
+    [HttpGet]
     public async Task<IActionResult> Ekle()
     {
         return await EkleFormunuGoster(new VeterinerEkleFormu());

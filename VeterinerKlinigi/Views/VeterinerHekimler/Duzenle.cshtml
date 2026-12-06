@@ -1,0 +1,28 @@
+﻿@model VeterinerKlinigi.Models.VeterinerDuzenleFormu
+
+@{
+    ViewData["Title"] = "Veteriner hekimi düzenle";
+}
+
+<h1>Veteriner hekimi düzenle</h1>
+
+<form asp-action="Duzenle" asp-route-id="@Model.Id" method="post">
+    <div class="mb-3">
+        <label asp-for="AdSoyad" class="form-label">Ad soyad</label>
+        <input asp-for="AdSoyad" class="form-control" />
+        <span asp-validation-for="AdSoyad" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="UzmanlikAlani" class="form-label">Uzmanlık alanı</label>
+        <input asp-for="UzmanlikAlani" class="form-control" />
+        <span asp-validation-for="UzmanlikAlani" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

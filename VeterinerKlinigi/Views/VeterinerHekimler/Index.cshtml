@@ -24,6 +24,7 @@ else
             <tr>
                 <th scope="col">Ad soyad</th>
                 <th scope="col">Uzmanlık alanı</th>
+                <th scope="col">İşlemler</th>
             </tr>
         </thead>
         <tbody>
@@ -32,6 +33,11 @@ else
                 <tr>
                     <td>@hekim.AdSoyad</td>
                     <td>@hekim.UzmanlikAlani</td>
+                    <td>
+                        <a asp-action="Duzenle"
+                           asp-route-id="@hekim.Id"
+                           class="btn btn-sm btn-outline-primary">Düzenle</a>
+                    </td>
                 </tr>
             }
         </tbody>

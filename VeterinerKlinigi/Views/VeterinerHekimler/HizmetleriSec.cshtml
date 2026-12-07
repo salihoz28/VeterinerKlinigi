@@ -1,0 +1,36 @@
+﻿@model VeterinerKlinigi.Models.VeterinerHizmetFormu
+
+@{
+    ViewData["Title"] = "Hekimin hizmetlerini seç";
+}
+
+<h1>Hekimin hizmetlerini seç</h1>
+<p><strong>@Model.HekimAdi</strong> için verilebilen hizmetleri işaretle.</p>
+
+<form asp-action="HizmetleriSec" asp-route-id="@Model.HekimId" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    @if (Model.Hizmetler.Count == 0)
+    {
+        <p>Önce Hizmetler sayfasından bir hizmet ekle.</p>
+    }
+
+    @foreach (var hizmet in Model.Hizmetler)
+    {
+        <div class="form-check mb-2">
+            <input type="checkbox"
+                   class="form-check-input"
+                   id="hizmet-@hizmet.Id"
+                   name="seciliHizmetIdleri"
+                   value="@hizmet.Id"
+                   checked="@Model.SeciliHizmetIdleri.Contains(hizmet.Id)" />
+
+            <label class="form-check-label" for="hizmet-@hizmet.Id">
+                @hizmet.Ad (@hizmet.SureDakika dk)
+            </label>
+        </div>
+    }
+
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+</form>

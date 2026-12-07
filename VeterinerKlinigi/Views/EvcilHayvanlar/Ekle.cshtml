@@ -1,0 +1,47 @@
+﻿@model VeterinerKlinigi.Models.EvcilHayvanFormu
+
+@{
+    ViewData["Title"] = "Hayvan ekle";
+}
+
+<h1>Hayvan ekle</h1>
+
+<form asp-action="Ekle" method="post">
+    <div class="mb-3">
+        <label asp-for="Ad" class="form-label">Ad</label>
+        <input asp-for="Ad" class="form-control" />
+        <span asp-validation-for="Ad" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Tur" class="form-label">Tür</label>
+        <input asp-for="Tur" class="form-control" />
+        <span asp-validation-for="Tur" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Irk" class="form-label">Irk</label>
+        <input asp-for="Irk" class="form-control" />
+        <span asp-validation-for="Irk" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="DogumTarihi" class="form-label">Doğum tarihi</label>
+        <input asp-for="DogumTarihi" type="date" class="form-control" />
+        <span asp-validation-for="DogumTarihi" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Kilo" class="form-label">Kilo (kg)</label>
+        <input asp-for="Kilo" type="number" min="0.01" max="1000"
+               step="0.01" class="form-control" />
+        <span asp-validation-for="Kilo" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

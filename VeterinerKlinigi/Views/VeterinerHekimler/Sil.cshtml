@@ -1,0 +1,18 @@
+﻿@model VeterinerKlinigi.Models.VeterinerHekim
+
+@{
+    ViewData["Title"] = "Veteriner hekimi sil";
+}
+
+<h1>Veteriner hekimi sil</h1>
+
+<p><strong>@Model.AdSoyad</strong> adlı hekimin kaydını silmek istiyor musun?</p>
+<p>Uzmanlık alanı: @Model.UzmanlikAlani</p>
+<p>Bağlı hesabın Veteriner rolü kaldırılacak. Kullanıcı hesabı korunacak.</p>
+
+<form asp-action="Sil" asp-route-id="@Model.Id" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <button type="submit" class="btn btn-danger">Hekim kaydını sil</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+</form>

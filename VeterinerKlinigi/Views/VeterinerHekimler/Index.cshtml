@@ -37,6 +37,15 @@ else
                         <a asp-action="Duzenle"
                            asp-route-id="@hekim.Id"
                            class="btn btn-sm btn-outline-primary">Düzenle</a>
+                        <a asp-action="Sil"
+                           asp-route-id="@hekim.Id"
+                           class="btn btn-sm btn-outline-danger">Sil</a>
+                        <a asp-action="HizmetleriSec"
+                           asp-route-id="@hekim.Id"
+                           class="btn btn-sm btn-outline-secondary">Hizmetleri seç</a>
+                        <a asp-action="Musaitlik"
+                           asp-route-id="@hekim.Id"
+                           class="btn btn-sm btn-outline-secondary">Müsaitlik</a>
                     </td>
                 </tr>
             }

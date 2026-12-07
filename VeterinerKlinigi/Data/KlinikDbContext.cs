@@ -14,4 +14,7 @@ public class KlinikDbContext : IdentityDbContext<IdentityUser>
 
     public DbSet<Hizmet> Hizmetler => Set<Hizmet>();
     public DbSet<VeterinerHekim> VeterinerHekimler => Set<VeterinerHekim>();
+    public DbSet<VeterinerHizmet> VeterinerHizmetleri => Set<VeterinerHizmet>();
+    public DbSet<VeterinerMusaitlik> VeterinerMusaitlikleri => Set<VeterinerMusaitlik>();
+    public DbSet<EvcilHayvan> EvcilHayvanlar => Set<EvcilHayvan>();
 }

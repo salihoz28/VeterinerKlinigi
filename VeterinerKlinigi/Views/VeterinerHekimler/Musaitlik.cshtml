@@ -1,0 +1,84 @@
+﻿@model VeterinerKlinigi.Models.VeterinerMusaitlikFormu
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Hekim müsaitliği";
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<h1>Hekim müsaitliği</h1>
+<p><strong>@Model.HekimAdi</strong></p>
+
+<form asp-action="Musaitlik" asp-route-id="@Model.HekimId" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="Gun" class="form-label">Gün</label>
+        <select asp-for="Gun" class="form-select">
+            <option value="">Gün seç</option>
+            <option value="Monday">Pazartesi</option>
+            <option value="Tuesday">Salı</option>
+            <option value="Wednesday">Çarşamba</option>
+            <option value="Thursday">Perşembe</option>
+            <option value="Friday">Cuma</option>
+            <option value="Saturday">Cumartesi</option>
+            <option value="Sunday">Pazar</option>
+        </select>
+        <span asp-validation-for="Gun" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="BaslangicSaati" class="form-label">Başlangıç saati</label>
+        <input asp-for="BaslangicSaati" type="time" class="form-control" />
+        <span asp-validation-for="BaslangicSaati" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="BitisSaati" class="form-label">Bitiş saati</label>
+        <input asp-for="BitisSaati" type="time" class="form-control" />
+        <span asp-validation-for="BitisSaati" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Aralık ekle</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Listeye dön</a>
+</form>
+
+<h2 class="mt-4">Haftalık program</h2>
+
+@if (TempData["BasariMesaji"] is string mesaj)
+{
+    <div class="alert alert-success" role="status">@mesaj</div>
+}
+
+@if (Model.Araliklar.Count == 0)
+{
+    <p>Henüz müsaitlik aralığı eklenmedi.</p>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var aralik in Model.Araliklar)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span>
+                    @turkce.DateTimeFormat.GetDayName(aralik.Gun)
+                    · @aralik.BaslangicSaati.ToString("HH:mm")–@aralik.BitisSaati.ToString("HH:mm")
+                </span>
+
+                <form asp-action="MusaitlikSil"
+                      asp-route-id="@Model.HekimId"
+                      method="post"
+                      onsubmit="return confirm('Bu müsaitlik aralığı kaldırılsın mı?');">
+                    <input type="hidden" name="aralikId" value="@aralik.Id" />
+                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                        Kaldır
+                    </button>
+                </form>
+            </li>
+        }
+    </ul>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

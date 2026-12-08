@@ -1,0 +1,40 @@
+﻿@model VeterinerKlinigi.Models.AsiKaydiFormu
+
+@{
+    ViewData["Title"] = "Aşı kaydı ekle";
+    var hayvanId = (int)ViewData["HayvanId"]!;
+    var hayvanAdi = ViewData["HayvanAdi"] as string;
+}
+
+<h1>Aşı kaydı ekle</h1>
+<p><strong>@hayvanAdi</strong></p>
+
+<form asp-action="AsiEkle" asp-route-id="@hayvanId" method="post">
+    <div class="mb-3">
+        <label asp-for="AsiAdi" class="form-label">Aşı adı</label>
+        <input asp-for="AsiAdi" class="form-control" />
+        <span asp-validation-for="AsiAdi" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="UygulamaTarihi" class="form-label">Uygulama tarihi</label>
+        <input asp-for="UygulamaTarihi" type="date" class="form-control" />
+        <span asp-validation-for="UygulamaTarihi" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="SonrakiDozTarihi" class="form-label">
+            Sonraki doz tarihi (isteğe bağlı)
+        </label>
+        <input asp-for="SonrakiDozTarihi" type="date" class="form-control" />
+        <span asp-validation-for="SonrakiDozTarihi" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+    <a asp-action="AsiGecmisi" asp-route-id="@hayvanId"
+       class="btn btn-outline-secondary">Vazgeç</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

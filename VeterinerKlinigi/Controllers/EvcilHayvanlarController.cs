@@ -170,6 +170,99 @@ public class EvcilHayvanlarController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+    [HttpGet]
+    public async Task<IActionResult> AsiEkle([FromRoute] int id)
+    {
+        var hayvan = await SahibineAitHayvaniBul(id);
+
+        if (hayvan is null)
+        {
+            return NotFound();
+        }
+
+        ViewData["HayvanId"] = hayvan.Id;
+        ViewData["HayvanAdi"] = hayvan.Ad;
+
+        return View(new AsiKaydiFormu());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AsiEkle([FromRoute] int id, AsiKaydiFormu form)
+    {
+        var hayvan = await SahibineAitHayvaniBul(id);
+
+        if (hayvan is null)
+        {
+            return NotFound();
+        }
+
+        AsiTarihleriniDogrula(form);
+
+        if (!ModelState.IsValid)
+        {
+            ViewData["HayvanId"] = hayvan.Id;
+            ViewData["HayvanAdi"] = hayvan.Ad;
+
+            return View(form);
+        }
+
+        var kayit = new AsiKaydi
+        {
+            AsiAdi = form.AsiAdi.Trim(),
+            UygulamaTarihi = form.UygulamaTarihi!.Value,
+            SonrakiDozTarihi = form.SonrakiDozTarihi,
+            EvcilHayvanId = hayvan.Id
+        };
+
+        _context.AsiKayitlari.Add(kayit);
+        await _context.SaveChangesAsync();
+
+        return RedirectToAction(nameof(AsiGecmisi), new { id = hayvan.Id });
+    }
+    private void AsiTarihleriniDogrula(AsiKaydiFormu form)
+    {
+        if (form.UygulamaTarihi is not DateOnly uygulamaTarihi)
+        {
+            return;
+        }
+
+        if (uygulamaTarihi > DateOnly.FromDateTime(DateTime.Today))
+        {
+            ModelState.AddModelError(nameof(form.UygulamaTarihi),
+                "Uygulama tarihi gelecekte olamaz.");
+        }
+
+        if (form.SonrakiDozTarihi is DateOnly sonrakiDozTarihi &&
+            sonrakiDozTarihi <= uygulamaTarihi)
+        {
+            ModelState.AddModelError(nameof(form.SonrakiDozTarihi),
+                "Sonraki doz tarihi uygulama tarihinden sonra olmalı.");
+        }
+    }
+    [HttpGet]
+    public async Task<IActionResult> AsiGecmisi([FromRoute] int id)
+    {
+        var hayvan = await SahibineAitHayvaniBul(id);
+
+        if (hayvan is null)
+        {
+            return NotFound();
+        }
+
+        var asiKayitlari = await _context.AsiKayitlari
+            .AsNoTracking()
+            .Where(kayit => kayit.EvcilHayvanId == hayvan.Id)
+            .OrderByDescending(kayit => kayit.UygulamaTarihi)
+            .ThenByDescending(kayit => kayit.Id)
+            .ToListAsync();
+
+        ViewData["HayvanAdi"] = hayvan.Ad;
+        ViewData["HayvanId"] = hayvan.Id;
+
+        return View(asiKayitlari);
+    }
+
 
     private Task<EvcilHayvan?> SahibineAitHayvaniBul(int id)
     {
@@ -182,5 +275,106 @@ public class EvcilHayvanlarController : Controller
 
         return _context.EvcilHayvanlar.SingleOrDefaultAsync(
             hayvan => hayvan.Id == id && hayvan.SahipId == sahipId);
+    }
+    [HttpGet]
+    public async Task<IActionResult> AsiDuzenle([FromRoute] int id)
+    {
+        var kayit = await SahibineAitAsiKaydiniBul(id);
+
+        if (kayit is null)
+        {
+            return NotFound();
+        }
+
+        return AsiDuzenlemeFormunuGoster(kayit, new AsiKaydiFormu
+        {
+            AsiAdi = kayit.AsiAdi,
+            UygulamaTarihi = kayit.UygulamaTarihi,
+            SonrakiDozTarihi = kayit.SonrakiDozTarihi
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AsiDuzenle([FromRoute] int id, AsiKaydiFormu form)
+    {
+        var kayit = await SahibineAitAsiKaydiniBul(id);
+
+        if (kayit is null)
+        {
+            return NotFound();
+        }
+
+        AsiTarihleriniDogrula(form);
+
+        if (!ModelState.IsValid)
+        {
+            return AsiDuzenlemeFormunuGoster(kayit, form);
+        }
+
+        kayit.AsiAdi = form.AsiAdi.Trim();
+        kayit.UygulamaTarihi = form.UygulamaTarihi!.Value;
+        kayit.SonrakiDozTarihi = form.SonrakiDozTarihi;
+
+        await _context.SaveChangesAsync();
+
+        return RedirectToAction(nameof(AsiGecmisi), new { id = kayit.EvcilHayvanId });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> AsiSil([FromRoute] int id)
+    {
+        var kayit = await SahibineAitAsiKaydiniBul(id);
+
+        if (kayit is null)
+        {
+            return NotFound();
+        }
+
+        return View(kayit);
+    }
+
+    [HttpPost]
+    [ActionName("AsiSil")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AsiSilOnayla([FromRoute] int id)
+    {
+        var kayit = await SahibineAitAsiKaydiniBul(id);
+
+        if (kayit is null)
+        {
+            return NotFound();
+        }
+
+        var hayvanId = kayit.EvcilHayvanId;
+
+        _context.AsiKayitlari.Remove(kayit);
+        await _context.SaveChangesAsync();
+
+        return RedirectToAction(nameof(AsiGecmisi), new { id = hayvanId });
+    }
+
+    private IActionResult AsiDuzenlemeFormunuGoster(AsiKaydi kayit, AsiKaydiFormu form)
+    {
+        ViewData["AsiKaydiId"] = kayit.Id;
+        ViewData["HayvanId"] = kayit.EvcilHayvanId;
+        ViewData["HayvanAdi"] = kayit.EvcilHayvan.Ad;
+
+        return View("AsiDuzenle", form);
+    }
+
+    private Task<AsiKaydi?> SahibineAitAsiKaydiniBul(int id)
+    {
+        var sahipId = _userManager.GetUserId(User);
+
+        if (sahipId is null)
+        {
+            return Task.FromResult<AsiKaydi?>(null);
+        }
+
+        return _context.AsiKayitlari
+            .Include(kayit => kayit.EvcilHayvan)
+            .SingleOrDefaultAsync(kayit =>
+                kayit.Id == id && kayit.EvcilHayvan.SahipId == sahipId);
     }
 }

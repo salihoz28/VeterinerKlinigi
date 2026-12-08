@@ -222,6 +222,35 @@ namespace VeterinerKlinigi.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("VeterinerKlinigi.Models.AsiKaydi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AsiAdi")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("EvcilHayvanId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("SonrakiDozTarihi")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("UygulamaTarihi")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EvcilHayvanId");
+
+                    b.ToTable("AsiKayitlari");
+                });
+
             modelBuilder.Entity("VeterinerKlinigi.Models.EvcilHayvan", b =>
                 {
                     b.Property<int>("Id")
@@ -407,6 +436,17 @@ namespace VeterinerKlinigi.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("VeterinerKlinigi.Models.AsiKaydi", b =>
+                {
+                    b.HasOne("VeterinerKlinigi.Models.EvcilHayvan", "EvcilHayvan")
+                        .WithMany()
+                        .HasForeignKey("EvcilHayvanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("EvcilHayvan");
                 });
 
             modelBuilder.Entity("VeterinerKlinigi.Models.EvcilHayvan", b =>

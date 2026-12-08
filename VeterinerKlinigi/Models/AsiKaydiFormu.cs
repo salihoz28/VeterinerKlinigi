@@ -1,0 +1,15 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace VeterinerKlinigi.Models;
+
+public class AsiKaydiFormu
+{
+    [Required(ErrorMessage = "Aşının adını gir.")]
+    [StringLength(100, ErrorMessage = "Aşı adı en fazla 100 karakter olabilir.")]
+    public string AsiAdi { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Uygulama tarihini gir.")]
+    public DateOnly? UygulamaTarihi { get; set; }
+
+    public DateOnly? SonrakiDozTarihi { get; set; }
+}

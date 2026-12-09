@@ -315,6 +315,53 @@ namespace VeterinerKlinigi.Migrations
                     b.ToTable("Hizmetler");
                 });
 
+            modelBuilder.Entity("VeterinerKlinigi.Models.Randevu", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("BaslangicUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("BitisUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Durum")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("EvcilHayvanId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("HizmetId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("MuayeneNotu")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int>("SureDakika")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Ucret")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("VeterinerHekimId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EvcilHayvanId");
+
+                    b.HasIndex("HizmetId");
+
+                    b.HasIndex("VeterinerHekimId");
+
+                    b.ToTable("Randevular");
+                });
+
             modelBuilder.Entity("VeterinerKlinigi.Models.VeterinerHekim", b =>
                 {
                     b.Property<int>("Id")
@@ -458,6 +505,33 @@ namespace VeterinerKlinigi.Migrations
                         .IsRequired();
 
                     b.Navigation("Sahip");
+                });
+
+            modelBuilder.Entity("VeterinerKlinigi.Models.Randevu", b =>
+                {
+                    b.HasOne("VeterinerKlinigi.Models.EvcilHayvan", "EvcilHayvan")
+                        .WithMany()
+                        .HasForeignKey("EvcilHayvanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VeterinerKlinigi.Models.Hizmet", "Hizmet")
+                        .WithMany()
+                        .HasForeignKey("HizmetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VeterinerKlinigi.Models.VeterinerHekim", "VeterinerHekim")
+                        .WithMany()
+                        .HasForeignKey("VeterinerHekimId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("EvcilHayvan");
+
+                    b.Navigation("Hizmet");
+
+                    b.Navigation("VeterinerHekim");
                 });
 
             modelBuilder.Entity("VeterinerKlinigi.Models.VeterinerHekim", b =>

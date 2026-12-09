@@ -37,6 +37,14 @@
                                    asp-action="Index"
                                    class="nav-link text-dark">Hayvanlarım</a>
                             </li>
+                            <li class="nav-item">
+                                <a asp-area="" asp-controller="Randevular" asp-action="Al"
+                                   class="nav-link text-dark">Randevu al</a>
+                            </li>
+                            <li class="nav-item">
+                                <a asp-area="" asp-controller="Randevular" asp-action="Index"
+                                   class="nav-link text-dark">Randevularım</a>
+                            </li>
                         }
                         @if (User.IsInRole("Admin"))
                         {

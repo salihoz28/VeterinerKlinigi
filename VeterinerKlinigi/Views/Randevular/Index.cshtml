@@ -1,0 +1,76 @@
+﻿@model List<VeterinerKlinigi.Models.Randevu>
+@using VeterinerKlinigi.Models
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Randevularım";
+    var klinikSaatDilimi = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<h1>Randevularım</h1>
+
+@if (TempData["BasariMesaji"] is string mesaj)
+{
+    <div class="alert alert-success" role="status">@mesaj</div>
+}
+
+<a asp-action="Al" class="btn btn-primary mb-3">Randevu al</a>
+
+@if (Model.Count == 0)
+{
+    <p>Henüz bir randevun yok.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Randevu no</th>
+                    <th scope="col">Hayvan</th>
+                    <th scope="col">Hizmet</th>
+                    <th scope="col">Veteriner hekim</th>
+                    <th scope="col">Tarih ve saat (Türkiye)</th>
+                    <th scope="col">Süre</th>
+                    <th scope="col">Ücret</th>
+                    <th scope="col">Durum</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var randevu in Model)
+                {
+                    var baslangic = TimeZoneInfo.ConvertTimeFromUtc(
+                        randevu.BaslangicUtc, klinikSaatDilimi);
+
+                    var bitis = TimeZoneInfo.ConvertTimeFromUtc(
+                        randevu.BitisUtc, klinikSaatDilimi);
+
+                    var durumMetni = randevu.Durum switch
+                    {
+                        RandevuDurumu.Bekliyor => "Bekliyor",
+                        RandevuDurumu.Onaylandi => "Onaylandı",
+                        RandevuDurumu.Reddedildi => "Reddedildi",
+                        RandevuDurumu.IptalEdildi => "İptal edildi",
+                        RandevuDurumu.Tamamlandi => "Tamamlandı",
+                        _ => "Bilinmiyor"
+                    };
+
+                    <tr>
+                        <td>@randevu.Id</td>
+                        <td>@randevu.EvcilHayvan.Ad</td>
+                        <td>@randevu.Hizmet.Ad</td>
+                        <td>@randevu.VeterinerHekim.AdSoyad</td>
+                        <td>
+                            @baslangic.ToString("dd.MM.yyyy HH:mm")
+                            – @bitis.ToString("HH:mm")
+                        </td>
+                        <td>@randevu.SureDakika dk</td>
+                        <td>@randevu.Ucret.ToString("C2", turkce)</td>
+                        <td>@durumMetni</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

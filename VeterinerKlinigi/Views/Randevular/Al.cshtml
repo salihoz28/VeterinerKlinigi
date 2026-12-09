@@ -1,0 +1,102 @@
+﻿@model VeterinerKlinigi.Models.RandevuAlFormu
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Randevu al";
+    var aramaYapildi = Model.HayvanId.HasValue &&
+                       Model.HizmetId.HasValue &&
+                       Model.Tarih.HasValue;
+}
+
+<h1>Randevu al</h1>
+
+@if (TempData["BasariMesaji"] is string mesaj)
+{
+    <div class="alert alert-success" role="status">@mesaj</div>
+}
+
+<div asp-validation-summary="All" class="text-danger"></div>
+
+@if (!ViewBag.HayvanVar)
+{
+    <p>Randevu almak için önce hayvanını kaydet.</p>
+    <a asp-controller="EvcilHayvanlar" asp-action="Ekle"
+       class="btn btn-primary">Hayvan ekle</a>
+}
+else
+{
+    <form asp-action="Al" method="get" class="mb-4">
+        <div class="mb-3">
+            <label asp-for="HayvanId" class="form-label">Hayvanım</label>
+            <select asp-for="HayvanId" asp-items="ViewBag.Hayvanlar"
+                    class="form-select" required>
+                <option value="">Hayvan seç</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="HizmetId" class="form-label">Hizmet</label>
+            <select asp-for="HizmetId" asp-items="ViewBag.Hizmetler"
+                    class="form-select" required>
+                <option value="">Hizmet seç</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Tarih" class="form-label">Tarih</label>
+            <input asp-for="Tarih" type="date" class="form-control" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary">Uygun saatleri göster</button>
+    </form>
+
+    @if (aramaYapildi)
+    {
+        <h2 class="h5">
+            @Model.Tarih!.Value.ToString("dd.MM.yyyy") için uygun saatler
+        </h2>
+
+        @if (Model.UygunSaatler.Count == 0)
+        {
+            <p>Bu seçim için uygun saat bulunamadı. Başka bir tarih seçebilirsin.</p>
+        }
+        else
+        {
+            <table class="table table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Veteriner hekim</th>
+                        <th scope="col">Saat (Türkiye)</th>
+                        <th scope="col">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var secenek in Model.UygunSaatler)
+                    {
+                        <tr>
+                            <td>@secenek.HekimAdi</td>
+                            <td>
+                                @secenek.Baslangic.ToString("HH:mm") –
+                                @secenek.Bitis.ToString("HH:mm")
+                            </td>
+                            <td>
+                                <form asp-action="Al" method="post">
+                                    <input type="hidden" name="HayvanId" value="@Model.HayvanId" />
+                                    <input type="hidden" name="HizmetId" value="@Model.HizmetId" />
+                                    <input type="hidden" name="Tarih"
+                                           value="@(Model.Tarih.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" />
+                                    <input type="hidden" name="HekimId" value="@secenek.HekimId" />
+                                    <input type="hidden" name="Saat"
+                                           value="@(secenek.Baslangic.ToString("HH:mm:ss", CultureInfo.InvariantCulture))" />
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        Randevu al
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    }
+}

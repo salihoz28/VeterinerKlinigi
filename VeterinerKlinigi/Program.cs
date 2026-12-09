@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
 using Microsoft.AspNetCore.Identity;
+using VeterinerKlinigi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +22,8 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
 })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<KlinikDbContext>();
+
+builder.Services.AddScoped<RandevuServisi>();
 
 var app = builder.Build();
 

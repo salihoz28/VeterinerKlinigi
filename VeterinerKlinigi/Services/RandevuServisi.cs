@@ -230,4 +230,106 @@ public class RandevuServisi
 
         return sonuc;
     }
+    private IQueryable<Randevu> YetkiliBekleyenRandevular(
+    string kullaniciId, bool adminMi)
+    {
+        var sorgu = _context.Randevular
+            .Where(r => r.Durum == RandevuDurumu.Bekliyor);
+
+        if (!adminMi)
+        {
+            sorgu = sorgu.Where(r => r.VeterinerHekim.KullaniciId == kullaniciId);
+        }
+
+        return sorgu;
+    }
+
+    public async Task<List<Randevu>> BekleyenleriGetirAsync(
+        string kullaniciId, bool adminMi)
+    {
+        return await YetkiliBekleyenRandevular(kullaniciId, adminMi)
+            .AsNoTracking()
+            .Include(r => r.EvcilHayvan)
+            .Include(r => r.VeterinerHekim)
+            .Include(r => r.Hizmet)
+            .OrderBy(r => r.BaslangicUtc)
+            .ThenBy(r => r.Id)
+            .ToListAsync();
+    }
+
+    public async Task<bool> KararVerAsync(
+        int randevuId, string kullaniciId, bool adminMi, bool onayla)
+    {
+        var yeniDurum = onayla
+            ? RandevuDurumu.Onaylandi
+            : RandevuDurumu.Reddedildi;
+
+        var degisenSatirSayisi = await YetkiliBekleyenRandevular(kullaniciId, adminMi)
+            .Where(r => r.Id == randevuId)
+            .ExecuteUpdateAsync(alanlar =>
+                alanlar.SetProperty(r => r.Durum, yeniDurum));
+
+        return degisenSatirSayisi == 1;
+    }
+    public async Task<List<Randevu>> MuayeneleriGetirAsync(string veterinerKullaniciId)
+    {
+        return await _context.Randevular
+            .AsNoTracking()
+            .Where(r => r.VeterinerHekim.KullaniciId == veterinerKullaniciId &&
+                        r.Durum == RandevuDurumu.Onaylandi)
+            .Include(r => r.EvcilHayvan)
+            .Include(r => r.Hizmet)
+            .OrderBy(r => r.BaslangicUtc)
+            .ThenBy(r => r.Id)
+            .ToListAsync();
+    }
+
+    public async Task<string?> MuayeneyiTamamlaAsync(
+        int randevuId, string veterinerKullaniciId, string? muayeneNotu)
+    {
+        var not = muayeneNotu?.Trim();
+
+        if (string.IsNullOrWhiteSpace(not))
+        {
+            return "Muayene notunu gir.";
+        }
+
+        if (not.Length > 2000)
+        {
+            return "Muayene notu en fazla 2000 karakter olabilir.";
+        }
+
+        var simdiUtc = DateTime.UtcNow;
+
+        var degisenSatirSayisi = await _context.Randevular
+            .Where(r => r.Id == randevuId &&
+                        r.VeterinerHekim.KullaniciId == veterinerKullaniciId &&
+                        r.Durum == RandevuDurumu.Onaylandi &&
+                        r.BaslangicUtc <= simdiUtc)
+            .ExecuteUpdateAsync(alanlar => alanlar
+                .SetProperty(r => r.MuayeneNotu, not)
+                .SetProperty(r => r.Durum, RandevuDurumu.Tamamlandi));
+
+        if (degisenSatirSayisi == 0)
+        {
+            return "Randevu tamamlanamadı. Randevunun sana ait, onaylanmış ve başlamış olması gerekir.";
+        }
+
+        return null;
+    }
+    public async Task<bool> IptalEtAsync(int randevuId, string sahipId)
+    {
+        var simdiUtc = DateTime.UtcNow;
+
+        var degisenSatirSayisi = await _context.Randevular
+            .Where(r => r.Id == randevuId &&
+                        r.EvcilHayvan.SahipId == sahipId &&
+                        r.BaslangicUtc > simdiUtc &&
+                        (r.Durum == RandevuDurumu.Bekliyor ||
+                         r.Durum == RandevuDurumu.Onaylandi))
+            .ExecuteUpdateAsync(alanlar =>
+                alanlar.SetProperty(r => r.Durum, RandevuDurumu.IptalEdildi));
+
+        return degisenSatirSayisi == 1;
+    }
 }

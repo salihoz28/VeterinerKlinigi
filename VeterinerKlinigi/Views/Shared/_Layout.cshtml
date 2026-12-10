@@ -54,6 +54,20 @@
                                    asp-action="Index">Veteriner Hekimler</a>
                             </li>
                         }
+                        @if (User.IsInRole("Admin") || User.IsInRole("Veteriner"))
+                        {
+                            <li class="nav-item">
+                                <a asp-area="" asp-controller="RandevuOnaylari" asp-action="Index"
+                                   class="nav-link text-dark">Randevu Onayları</a>
+                            </li>
+                        }
+                        @if (User.IsInRole("Veteriner"))
+                        {
+                            <li class="nav-item">
+                                <a asp-area="" asp-controller="Muayeneler" asp-action="Index"
+                                   class="nav-link text-dark">Muayenelerim</a>
+                            </li>
+                        }
                     </ul>
                     <partial name="_LoginPartial" />
                 </div>

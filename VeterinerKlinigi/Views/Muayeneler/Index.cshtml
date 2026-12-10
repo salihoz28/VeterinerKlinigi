@@ -1,0 +1,54 @@
+﻿@model List<VeterinerKlinigi.Models.Randevu>
+
+@{
+    ViewData["Title"] = "Muayenelerim";
+    var klinikSaatDilimi = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
+    var simdiUtc = DateTime.UtcNow;
+}
+
+<h1>Muayenelerim</h1>
+
+@if (TempData["BasariMesaji"] is string basari)
+{
+    <div class="alert alert-success" role="status">@basari</div>
+}
+
+@if (TempData["UyariMesaji"] is string uyari)
+{
+    <div class="alert alert-warning" role="alert">@uyari</div>
+}
+
+@if (Model.Count == 0)
+{
+    <p>Tamamlanmayı bekleyen onaylanmış randevun yok.</p>
+}
+
+@foreach (var randevu in Model)
+{
+    var yerelSaat = TimeZoneInfo.ConvertTimeFromUtc(
+        randevu.BaslangicUtc, klinikSaatDilimi);
+
+    <section class="card mb-3">
+        <div class="card-body">
+            <h2 class="h5">@randevu.EvcilHayvan.Ad — @randevu.Hizmet.Ad</h2>
+            <p>Randevu no @randevu.Id · @yerelSaat.ToString("dd.MM.yyyy HH:mm")</p>
+
+            @if (randevu.BaslangicUtc <= simdiUtc)
+            {
+                <form asp-action="Tamamla" asp-route-id="@randevu.Id" method="post">
+                    <label for="not-@randevu.Id" class="form-label">Muayene notu</label>
+                    <textarea id="not-@randevu.Id" name="muayeneNotu"
+                              class="form-control mb-2" rows="3"
+                              maxlength="2000" required></textarea>
+                    <button type="submit" class="btn btn-primary">
+                        Notu kaydet ve tamamla
+                    </button>
+                </form>
+            }
+            else
+            {
+                <p class="text-muted mb-0">Muayene notu randevu saatinde girilebilir.</p>
+            }
+        </div>
+    </section>
+}

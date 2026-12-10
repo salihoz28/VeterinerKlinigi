@@ -47,6 +47,30 @@ public class RandevularController : Controller
 
         return View(randevular);
     }
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> IptalEt([FromRoute] int id)
+    {
+        var sahipId = _userManager.GetUserId(User);
+
+        if (sahipId is null)
+        {
+            return Forbid();
+        }
+
+        var iptalEdildi = await _randevuServisi.IptalEtAsync(id, sahipId);
+
+        if (iptalEdildi)
+        {
+            TempData["BasariMesaji"] = "Randevun iptal edildi.";
+        }
+        else
+        {
+            TempData["UyariMesaji"] = "Bu randevu için iptal işlemi yapılamadı.";
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
 
     [HttpGet]
     public async Task<IActionResult> Al(int? hayvanId, int? hizmetId, DateOnly? tarih)

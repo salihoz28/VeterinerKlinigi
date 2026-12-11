@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
 using Microsoft.AspNetCore.Identity;
 using VeterinerKlinigi.Services;
+using VeterinerKlinigi.Mcp;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +25,14 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
     .AddEntityFrameworkStores<KlinikDbContext>();
 
 builder.Services.AddScoped<RandevuServisi>();
+builder.Services.AddScoped<AsiTakvimiServisi>();
+
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithTools<AsiTakvimiAraclari>()
+    .WithTools<RandevuAraclari>();
 
 var app = builder.Build();
 
@@ -92,4 +101,6 @@ using (var scope = app.Services.CreateScope())
     }
 }
 app.MapRazorPages();
+app.MapMcp("/mcp")
+    .RequireAuthorization();
 app.Run();

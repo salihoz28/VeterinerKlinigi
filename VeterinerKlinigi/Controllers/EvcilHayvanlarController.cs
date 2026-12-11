@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
 using VeterinerKlinigi.Models;
+using VeterinerKlinigi.Services;
 
 namespace VeterinerKlinigi.Controllers;
 
@@ -12,13 +13,16 @@ public class EvcilHayvanlarController : Controller
 {
     private readonly KlinikDbContext _context;
     private readonly UserManager<IdentityUser> _userManager;
+    private readonly AsiTakvimiServisi _asiTakvimiServisi;
 
     public EvcilHayvanlarController(
         KlinikDbContext context,
-        UserManager<IdentityUser> userManager)
+        UserManager<IdentityUser> userManager,
+        AsiTakvimiServisi asiTakvimiServisi)
     {
         _context = context;
         _userManager = userManager;
+        _asiTakvimiServisi = asiTakvimiServisi;
     }
 
     [HttpGet]
@@ -243,24 +247,24 @@ public class EvcilHayvanlarController : Controller
     [HttpGet]
     public async Task<IActionResult> AsiGecmisi([FromRoute] int id)
     {
-        var hayvan = await SahibineAitHayvaniBul(id);
+        var sahipId = _userManager.GetUserId(User);
 
-        if (hayvan is null)
+        if (sahipId is null)
+        {
+            return Forbid();
+        }
+
+        var sonuc = await _asiTakvimiServisi.GetirAsync(sahipId, id);
+
+        if (sonuc is null)
         {
             return NotFound();
         }
 
-        var asiKayitlari = await _context.AsiKayitlari
-            .AsNoTracking()
-            .Where(kayit => kayit.EvcilHayvanId == hayvan.Id)
-            .OrderByDescending(kayit => kayit.UygulamaTarihi)
-            .ThenByDescending(kayit => kayit.Id)
-            .ToListAsync();
+        ViewData["HayvanId"] = id;
+        ViewData["HayvanAdi"] = sonuc.Value.HayvanAdi;
 
-        ViewData["HayvanAdi"] = hayvan.Ad;
-        ViewData["HayvanId"] = hayvan.Id;
-
-        return View(asiKayitlari);
+        return View(sonuc.Value.Kayitlar);
     }
 
 

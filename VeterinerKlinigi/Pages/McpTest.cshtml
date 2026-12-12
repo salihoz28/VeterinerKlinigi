@@ -1,0 +1,268 @@
+﻿@page
+@using Microsoft.Extensions.Hosting
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Üye")]
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Ortam
+@{
+    Layout = null;
+    Response.Headers["Cache-Control"] = "no-store";
+    if (!Ortam.IsDevelopment())
+    {
+        Response.StatusCode = 404;
+        return;
+    }
+}
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MCP testi · Veteriner Kliniği</title>
+    <style>
+        * { box-sizing: border-box }
+        body { margin:0; background:#f2f6f5; color:#163036; font:16px/1.5 system-ui,sans-serif }
+        main { margin:0 auto; width:min(1060px,92%); padding:30px 0 }
+        header, .line { display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between }
+        header { margin-bottom:20px }
+        h1 { margin:3px 0 0; font-size:clamp(26px,4vw,34px); letter-spacing:-.9px }
+        h2 { font-size:18px; margin:0 }
+        .brand { color:#116959; font-size:12px; font-weight:750; letter-spacing:1.4px }
+        a { color:#116959; text-underline-offset:4px }
+        section { min-width:0; padding:20px; margin-bottom:16px; background:white; border:1px solid #d5e2df; border-radius:14px }
+        .grid { display:grid; gap:16px; grid-template-columns:minmax(0,1fr) minmax(0,1.16fr); align-items:start }
+        .grid section { margin-bottom:0 }
+        button,select,input { font:inherit; max-width:100%; padding:10px 12px; border-radius:8px; border:1px solid #c1d0cd; background:white; color:inherit }
+        select,input { width:100%; min-height:44px }
+        button { font-weight:650; color:#fff; background:#096858; border-color:transparent; cursor:pointer; font-size:15px }
+        button.secondary { background:#e2f2ec; color:#145646 }
+        button:disabled { opacity:.52; cursor:default }
+        button:not(:disabled):hover { filter:brightness(.91) }
+        label { display:block; margin:12px 0 4px; font-size:14px; font-weight:650 }
+        #tools { display:flex; gap:6px; flex-wrap:wrap }
+        code { overflow-wrap:anywhere; font-size:14px; padding:5px 9px; border-radius:6px; background:#e2f4ec; color:#145646 }
+        p { margin:10px 0; font-size:14px; color:#486266 }
+        #status { font-weight:650; margin:8px 0 0; color:#146555 }
+        #status.error, .error { color:#9d3819 }
+        hr { margin:18px 0; border:0; border-top:1px solid #dde5e3 }
+        #book { width:100%; background:#93460d; margin-top:12px }
+        pre { margin:6px 0 0; padding:14px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:340px; overflow:auto; background:#112f36; color:#d4f4ea; font:14px/1.55 ui-monospace,Consolas,monospace; border-radius:9px }
+        #request { max-height:230px; background:#eff5f3; color:#103d3b }
+        #note { margin-bottom:0 }
+        .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px }
+        @@media(max-width:760px) { .grid { grid-template-columns:1fr } section { padding:15px } }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div><div class="brand">VETERİNER KLİNİĞİ · GELİŞTİRME</div><h1>MCP araçlarını dene</h1></div>
+        <a href="/Randevular">Randevularım →</a>
+    </header>
+    <section>
+        <div class="line"><h2>1. Bağlantı ve araçlar</h2><button id="connect" class="secondary">Yeniden bağlan</button></div>
+        <p id="connection" role="status">/mcp bağlantısı kuruluyor…</p>
+        <div id="tools"></div>
+        <p id="note"></p>
+    </section>
+    <div class="grid">
+        <section>
+            <h2>2. Üye hesabıyla sorgula</h2>
+            <label for="pet">Hayvanım</label><select id="pet" disabled></select>
+            <label for="service">Hizmet</label><select id="service" disabled></select>
+            <label for="date">Tarih · Türkiye saati</label><input id="date" type="date">
+            <div class="actions">
+                <button id="times" disabled>Uygun saatleri getir</button>
+                <button id="vaccines" class="secondary" disabled>Aşı takvimi</button>
+            </div>
+            <hr>
+            <h2>3. Randevu oluştur</h2>
+            <label for="slot">Hekim ve uygun saat</label><select id="slot" disabled></select>
+            <button id="book" disabled>Randevu oluştur…</button>
+            <p>Onay verirsen veritabanına “Bekliyor” durumunda bir randevu kaydedilir. Deneme için test hesabı kullan.</p>
+        </section>
+        <section>
+            <div class="line"><h2>MCP isteği ve yanıtı</h2><small>POST /mcp</small></div>
+            <p id="status" role="status">Bağlanıyor…</p>
+            <label for="request">İstek</label><pre id="request">—</pre>
+            <label for="result">Sonuç</label><pre id="result">—</pre>
+        </section>
+    </div>
+</main>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const ASI = "asi_takvimini_getir";
+const SAAT = "uygun_randevu_saatlerini_getir";
+const KAYIT = "randevu_olustur";
+const surum = "2025-11-25";
+let sayac = 0, oturum = "", araclar = [], saatler = [], mesgul = false;
+const yaz = x => typeof x === "string" ? x : JSON.stringify(x, null, 2);
+const gun = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" });
+el("date").min = gun.format(new Date());
+el("date").value = gun.format(new Date(Date.now() + 86400000));
+
+function durum(metin, hata = false) {
+    el("status").textContent = metin;
+    el("status").classList.toggle("error", hata);
+}
+function kontroller() {
+    for (const id of ["pet", "service", "date", "connect"]) el(id).disabled = mesgul;
+    const hazir = !mesgul && Number(el("pet").value) > 0;
+    el("vaccines").disabled = !(hazir && araclar.includes(ASI));
+    el("times").disabled = !(hazir && araclar.includes(SAAT) && Number(el("service").value) > 0 && el("date").validity.valid && el("date").value);
+    el("slot").disabled = mesgul || !saatler.length;
+    el("book").disabled = mesgul || !araclar.includes(KAYIT) || !el("slot").value;
+}
+function temizle(metin = "Önce uygun saatleri getir") {
+    saatler = [];
+    el("slot").replaceChildren(new Option(metin, ""));
+    kontroller();
+}
+
+// JSON veya sonlu bir SSE akışı içindeki, kendi istek numaramıza ait yanıtı al.
+function yanitiOku(metin, tur, id) {
+    if (!tur.includes("text/event-stream")) return JSON.parse(metin);
+    for (const olay of metin.split(/\r?\n\r?\n/)) {
+        const veri = olay.split(/\r?\n/).filter(s => s.startsWith("data:"))
+            .map(s => s.slice(5).trimStart()).join("\n");
+        if (!veri.trim()) continue;
+        const mesaj = JSON.parse(veri);
+        if (mesaj.id === id) return mesaj;
+    }
+    throw Error("Akışta bu isteğe ait bir MCP yanıtı yok.");
+}
+async function gonder(method, params, bildirim = false) {
+    const istek = { jsonrpc: "2.0", method, params };
+    if (!bildirim) istek.id = ++sayac;
+    const headers = { "Content-Type": "application/json", Accept: "application/json, text/event-stream",
+        "MCP-Protocol-Version": surum };
+    if (oturum) headers["Mcp-Session-Id"] = oturum;
+    el("request").textContent = yaz(istek);
+    el("result").textContent = "Bekleniyor…";
+    const cevap = await fetch("/mcp", { method: "POST", credentials: "same-origin", redirect: "manual",
+        headers, body: JSON.stringify(istek), signal: AbortSignal.timeout(20000) });
+    const tur = cevap.headers.get("content-type") || "";
+    if (cevap.type === "opaqueredirect" || [401,403].includes(cevap.status) || tur.includes("text/html"))
+        throw Error("Giriş veya yetki sorunu. Aynı sekmede Üye hesabıyla giriş yapıp sayfayı yenile.");
+    if (cevap.status === 404) throw Error("HTTP 404. İç projedeki Program.cs dosyasında /mcp eşlemesini kontrol et.");
+    if (!cevap.ok) {
+        let bilgi = "";
+        try { bilgi = (await cevap.json()).error?.message || ""; } catch {}
+        throw Error("HTTP " + cevap.status + " · " + method + " " + bilgi);
+    }
+    if (bildirim) return;
+    if (method === "initialize") oturum = cevap.headers.get("Mcp-Session-Id") || "";
+    const mesaj = yanitiOku(await cevap.text(), tur, istek.id);
+    if (mesaj.error) throw Error(mesaj.error.message);
+    if (mesaj.id !== istek.id || !mesaj.result) throw Error("Beklenen MCP yanıtı alınamadı.");
+    return mesaj.result;
+}
+async function cagir(name, args) {
+    const yanit = await gonder("tools/call", { name, arguments: args });
+    const metin = (yanit.content || []).filter(x => x.type === "text").map(x => x.text).join("\n");
+    if (yanit.isError) throw Error(metin || "Araç çağrısı başarısız.");
+    let veri = yanit.structuredContent ?? metin;
+    if (typeof veri === "string") { try { veri = JSON.parse(veri); } catch {} }
+    el("result").textContent = yaz(veri);
+    return veri;
+}
+
+// MVC formu yalnızca seçim adlarını ve ID'leri sağlar. Üç işlem de doğrudan /mcp üzerinden yapılır.
+async function secimleriYukle() {
+    const yanit = await fetch("/Randevular/Al", {credentials:"same-origin", redirect:"manual", signal:AbortSignal.timeout(15000)});
+    if (!yanit.ok) throw Error("Randevu al formuna erişilemedi. Üye hesabını kontrol et.");
+    const form = new DOMParser().parseFromString(await yanit.text(), "text/html");
+    for (const [alan, ad] of [["pet","HayvanId"], ["service","HizmetId"]]) {
+        const secenekler = Array.from(form.querySelectorAll('select[name="' + ad + '"] option')).filter(o => Number(o.value) > 0);
+        el(alan).replaceChildren(new Option(alan === "pet" ? "Hayvan seç" : "Hizmet seç", ""));
+        for (const o of secenekler) el(alan).add(new Option(o.text.trim() + " · " + o.value, o.value));
+        if (secenekler.length === 1) el(alan).selectedIndex = 1;
+    }
+    if (el("pet").length < 2) throw Error("Hayvan bulunamadı. Hayvanlarım ekranından bir hayvan ekle.");
+    if (el("service").length < 2) throw Error("Hizmet bulunamadı. Hizmetler ekranını kontrol et.");
+}
+async function baglan() {
+    oturum = ""; araclar = []; temizle();
+    el("tools").replaceChildren();
+    el("note").textContent = "";
+    el("connection").textContent = "Bağlanıyor…";
+    el("connection").className = "";
+    try {
+        const bilgi = await gonder("initialize", { protocolVersion: surum, capabilities: {},
+            clientInfo: { name:"veteriner-test", version:"1.0" } });
+        if (bilgi.protocolVersion !== surum) throw Error("Sunucunun önerdiği MCP sürümü " + bilgi.protocolVersion);
+        await gonder("notifications/initialized", {}, true);
+        const liste = await gonder("tools/list", {});
+        araclar = liste.tools.map(a => a.name);
+        el("result").textContent = yaz(araclar);
+        el("connection").textContent = "Bağlandı · " + araclar.length + " araç · Streamable HTTP · " + surum;
+        for (const ad of araclar) {
+            const etiket = document.createElement("code");
+            etiket.textContent = ad; el("tools").append(etiket);
+        }
+        const eksik = [SAAT, ASI, KAYIT].filter(ad => !araclar.includes(ad));
+        if (eksik.length) el("note").textContent = "Eksik araçlar → " + eksik.join(", ") + ". Kodu kontrol edip uygulamayı yeniden başlat.";
+    } catch (hata) {
+        el("connection").textContent = "MCP bağlantısı kurulamadı.";
+        el("connection").className = "error";
+        throw hata;
+    }
+    await secimleriYukle();
+    durum("Araç listesi alındı. Bir sorgu seç.");
+}
+const secim = () => ({ hayvanId: Number(el("pet").value), hizmetId: Number(el("service").value), tarih: el("date").value });
+async function sorgula() {
+    temizle();
+    const liste = await cagir(SAAT, secim());
+    if (!Array.isArray(liste)) throw Error(yaz(liste));
+    if (!liste.length) {
+        temizle("Uygun saat yok");
+        durum("Bu seçim için boş saat yok. Hekimin çalışma gününü ve hizmetini kontrol et.");
+        return;
+    }
+    temizle("Hekim ve saat seç");
+    saatler = liste.map(s => ({
+        hekimId:s.HekimId ?? s.hekimId, ad:s.HekimAdi ?? s.hekimAdi,
+        bas:(s.Baslangic ?? s.baslangic).slice(0,5), son:(s.Bitis ?? s.bitis).slice(0,5)
+    }));
+    saatler.forEach((s,i) => el("slot").add(new Option(s.ad + " · " + s.bas + " – " + s.son, String(i))));
+    durum(saatler.length + " uygun saat bulundu.");
+}
+async function kaydet() {
+    const saat = saatler[Number(el("slot").value)];
+    if (!saat || !el("slot").value) return;
+    const veri = { ...secim(), hekimId:saat.hekimId, saat:saat.bas };
+    const ozet = [el("pet").selectedOptions[0].text, el("service").selectedOptions[0].text,
+        saat.ad, veri.tarih + " " + saat.bas].join("\n");
+    if (!confirm(ozet + "\n\nVeritabanına bu randevu kaydedilsin mi?")) {
+        durum("Vazgeçildi. Kayıt isteği gönderilmedi.");
+        return;
+    }
+    temizle("Güncel saatleri yeniden sorgula");
+    try {
+        const sonuc = await cagir(KAYIT, veri);
+        durum(sonuc?.randevuId && sonuc?.durum === "Bekliyor" ?
+            "Randevu #" + sonuc.randevuId + " · Bekliyor" : "Yanıtı ve Randevularım ekranını kontrol et.");
+    } catch (hata) {
+        throw Error(hata.message + " Tekrar denemeden önce Randevularım ekranını kontrol et.");
+    }
+}
+async function calistir(islem) {
+    if (mesgul) return;
+    mesgul = true; kontroller(); durum("İşlem sürüyor…");
+    try { await islem(); }
+    catch (hata) { durum("İşlem tamamlanamadı", true); el("result").textContent = hata.message; }
+    finally { mesgul = false; kontroller(); }
+}
+el("connect").onclick = () => calistir(baglan);
+el("times").onclick = () => calistir(sorgula);
+el("vaccines").onclick = () => calistir(async () => {
+    await cagir(ASI, { hayvanId:Number(el("pet").value), sadeceYaklasan:false });
+    durum("Aşı takvimi yanıtı alındı.");
+});
+el("book").onclick = () => calistir(kaydet);
+for (const id of ["pet","service","date"]) el(id).oninput = () => temizle();
+el("slot").onchange = kontroller;
+calistir(baglan);
+</script>
+</body>
+</html>

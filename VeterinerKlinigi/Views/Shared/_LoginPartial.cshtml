@@ -4,6 +4,11 @@
     @if (User.Identity?.IsAuthenticated == true)
     {
         <li class="nav-item">
+            <a class="nav-link text-dark" asp-area="" asp-controller="Hesabim" asp-action="Index">
+                Hesabım
+            </a>
+        </li>
+        <li class="nav-item">
             <form asp-area="Identity" asp-page="/Account/Logout" method="post">
                 <button type="submit" class="nav-link btn btn-link text-dark">
                     Çıkış Yap

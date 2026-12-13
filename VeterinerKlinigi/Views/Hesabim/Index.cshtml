@@ -1,0 +1,204 @@
+﻿@model HesabimSayfasi
+@{
+    ViewData["Title"] = "Hesabım";
+    bool profil = Model.Sekme == "profil";
+    bool eposta = Model.Sekme == "eposta";
+    bool parola = Model.Sekme == "parola";
+
+    // Kayıtlı telefon yoksa boş göster. E-posta telefon olarak gösterilmez.
+    var telefon = Model.Profil.Telefon?.Trim() ?? string.Empty;
+    if (telefon.Contains('@'))
+    {
+        telefon = string.Empty;
+    }
+}
+
+<div class="hesap">
+    <header>
+        <div class="hesap-ust">VETERİNER KLİNİĞİ</div>
+        <h1>Hesabım</h1>
+    </header>
+    <div class="hesap-grid">
+        <aside class="hesap-kart">
+            <div class="hesap-kimlik">
+                <div class="hesap-simge" aria-hidden="true">
+                    <svg width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M4 21v-1a8 7 0 0 1 16 0v1" />
+                    </svg>
+                </div>
+                <div>
+                    <strong>@Model.Baslik</strong>
+                    @if (Model.Baslik != Model.EpostaAdresi)
+                    {
+                        <span class="hesap-adres">@Model.EpostaAdresi</span>
+                    }
+                    <div class="hesap-roller">
+                        @foreach (var rol in Model.Roller)
+                        {
+                            <span>@rol</span>
+                        }
+                    </div>
+                </div>
+            </div>
+            <nav aria-label="Hesap ayarları" class="hesap-menu">
+                <a asp-action="Index" asp-route-sekme="profil" aria-current="@(profil ? "page" : null)">
+                    Profil bilgileri <span aria-hidden="true">›</span>
+                </a>
+                <a asp-action="Index" asp-route-sekme="eposta" aria-current="@(eposta ? "page" : null)">
+                    E-posta <span aria-hidden="true">›</span>
+                </a>
+                <a asp-action="Index" asp-route-sekme="parola" aria-current="@(parola ? "page" : null)">
+                    Parola <span aria-hidden="true">›</span>
+                </a>
+            </nav>
+        </aside>
+
+        <section class="hesap-kart hesap-icerik" aria-labelledby="bolumBasligi">
+            @if (TempData["HesapBasari"] is string basari)
+            {
+                <div class="alert alert-success" role="status">@basari</div>
+            }
+            @if (TempData["HesapHata"] is string hata)
+            {
+                <div class="alert alert-danger" role="alert">@hata</div>
+            }
+
+            @if (profil)
+            {
+                <h2 id="bolumBasligi">Profil bilgileri</h2>
+                <p class="hesap-aciklama">Hesabında görünecek adı ve iletişim numaranı düzenle.</p>
+                <form asp-action="ProfilKaydet" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                    <div class="mb-3">
+                        <label asp-for="Profil.GorunenAd" class="form-label"></label>
+                        <input asp-for="Profil.GorunenAd" class="form-control" autocomplete="nickname"
+                               maxlength="80" aria-describedby="adYardim" />
+                        <span asp-validation-for="Profil.GorunenAd" class="text-danger"></span>
+                        <div id="adYardim" class="form-text">
+                            Boş bırakırsan e-posta adresin gösterilir.
+                            @if (Model.Roller.Contains("Veteriner"))
+                            {
+                                <span>Randevulardaki hekim adın değişmez.</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Profil.Telefon" class="form-label">Telefon numarası (isteğe bağlı)</label>
+                        <input asp-for="Profil.Telefon" class="form-control" type="tel" inputmode="tel"
+                               value="@telefon" autocomplete="off" maxlength="32" aria-describedby="telYardim" />
+                        <span asp-validation-for="Profil.Telefon" class="text-danger"></span>
+                        <div id="telYardim" class="form-text">Dilersen daha sonra ekleyebilirsin. Kaldırmak için alanı boş bırakıp kaydet.</div>
+                    </div>
+                    <div class="hesap-ayrac">
+                        @* Parola yöneticisi oturumun kullanıcı adını telefon alanından ayrı tanısın. *@
+                        <input type="text" name="username" autocomplete="username"
+                               value="@Model.EpostaAdresi" hidden readonly />
+                        <label asp-for="Profil.MevcutParola" class="form-label"></label>
+                        <input asp-for="Profil.MevcutParola" type="password" class="form-control"
+                               value="" autocomplete="current-password" required />
+                        <span asp-validation-for="Profil.MevcutParola" class="text-danger"></span>
+                    </div>
+                    <button type="submit" class="btn hesap-kaydet">Profili kaydet</button>
+                </form>
+            }
+            else if (eposta)
+            {
+                <h2 id="bolumBasligi">E-posta adresi</h2>
+                <p class="hesap-aciklama">Giriş yaptığın adres <strong>@Model.EpostaAdresi</strong></p>
+                @if (Model.EpostaKilidi is not null)
+                {
+                    <div class="alert alert-info mb-0">@Model.EpostaKilidi</div>
+                }
+                else
+                {
+                    <form asp-action="EpostaDegistir" method="post">
+                        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                        <div class="mb-3">
+                            <label asp-for="Eposta.YeniEposta" class="form-label"></label>
+                            <input asp-for="Eposta.YeniEposta" class="form-control" type="email"
+                                   autocomplete="email" maxlength="256" required />
+                            <span asp-validation-for="Eposta.YeniEposta" class="text-danger"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Eposta.EpostaTekrar" class="form-label"></label>
+                            <input asp-for="Eposta.EpostaTekrar" class="form-control" type="email"
+                                   autocomplete="off" maxlength="256" required />
+                            <span asp-validation-for="Eposta.EpostaTekrar" class="text-danger"></span>
+                            <div class="form-text">Adres kaydedildiği anda giriş adın da değişir. Doğrulama e-postası gönderilmez.</div>
+                        </div>
+                        <div class="hesap-ayrac">
+                            <label asp-for="Eposta.MevcutParola" class="form-label"></label>
+                            <input asp-for="Eposta.MevcutParola" type="password" class="form-control"
+                                   value="" autocomplete="current-password" required />
+                            <span asp-validation-for="Eposta.MevcutParola" class="text-danger"></span>
+                        </div>
+                        <button type="submit" class="btn hesap-kaydet">E-postayı değiştir</button>
+                    </form>
+                }
+            }
+            else
+            {
+                <h2 id="bolumBasligi">Parolayı değiştir</h2>
+                <p class="hesap-aciklama" id="parolaYardim">@Model.ParolaKurali</p>
+                <form asp-action="ParolaDegistir" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                    <div class="mb-3">
+                        <label asp-for="Parola.MevcutParola" class="form-label"></label>
+                        <input asp-for="Parola.MevcutParola" type="password" class="form-control"
+                               value="" autocomplete="current-password" required />
+                        <span asp-validation-for="Parola.MevcutParola" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Parola.YeniParola" class="form-label"></label>
+                        <input asp-for="Parola.YeniParola" type="password" class="form-control"
+                               value="" autocomplete="new-password" aria-describedby="parolaYardim" required />
+                        <span asp-validation-for="Parola.YeniParola" class="text-danger"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Parola.ParolaTekrar" class="form-label"></label>
+                        <input asp-for="Parola.ParolaTekrar" type="password" class="form-control"
+                               value="" autocomplete="new-password" required />
+                        <span asp-validation-for="Parola.ParolaTekrar" class="text-danger"></span>
+                    </div>
+                    <button type="submit" class="btn hesap-kaydet">Parolayı değiştir</button>
+                </form>
+            }
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    @if (profil)
+    {
+        <script>
+            (() => {
+                const alan = document.getElementById("Profil_Telefon");
+                if (!alan) return;
+
+                // Kullanıcı düzenlemeye başladığında alan normal bir telefon kutusu olur.
+                let sonTelefon = alan.defaultValue;
+                alan.readOnly = true;
+                function kontrolEt() {
+                    if (alan.readOnly || alan.value.includes("@@")) {
+                        alan.value = sonTelefon;
+                    } else {
+                        sonTelefon = alan.value;
+                    }
+                }
+                function duzenlemeyeAc() {
+                    kontrolEt();
+                    alan.readOnly = false;
+                }
+                kontrolEt();
+                window.addEventListener("pageshow", kontrolEt);
+                alan.addEventListener("pointerdown", duzenlemeyeAc, { once: true });
+                alan.addEventListener("focus", duzenlemeyeAc, { once: true });
+                alan.addEventListener("input", kontrolEt);
+                alan.addEventListener("change", kontrolEt);
+                alan.form.addEventListener("submit", kontrolEt, true);
+            })();
+        </script>
+    }
+    <partial name="_ValidationScriptsPartial" />
+}

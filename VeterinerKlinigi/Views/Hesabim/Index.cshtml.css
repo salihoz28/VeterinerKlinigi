@@ -1,0 +1,36 @@
+﻿.hesap { max-width: 1000px; margin: 32px auto; color: #19383b; }
+.hesap-ust { font-size: .74rem; font-weight: 750; letter-spacing: .12em; color: #116858; }
+.hesap h1 { font-size: clamp(1.85rem,4vw,2.25rem); font-weight: 700; letter-spacing: -.04em; margin: 5px 0 24px; }
+.hesap-grid { display: grid; grid-template-columns: minmax(240px, .86fr) minmax(0, 1.75fr); align-items: start; gap: 22px; }
+.hesap-kart { min-width: 0; background: white; border: 1px solid #d9e5e1; border-radius: 16px; box-shadow: 0 4px 16px #113d3308; overflow-wrap: anywhere; }
+.hesap-kimlik { padding: 23px 20px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #dfebe7; }
+.hesap-simge { width: 50px; height: 50px; display: grid; place-items: center; flex: none; color: #075f51; background: #e1f3ee; border-radius: 50%; }
+.hesap-adres { display: block; color: #4e6767; font-size: .88rem; margin-top: 2px; }
+.hesap-roller { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.hesap-roller span { border-radius: 5px; padding: 2px 8px; color: #155b50; background: #e6f4ef; font-size: .79rem; font-weight: 630; }
+.hesap-menu { display: grid; gap: 5px; padding: 12px; }
+.hesap-menu a { color: #395353; text-decoration: none; padding: 10px 13px; border-radius: 9px; display: flex; align-items: center; justify-content: space-between; font-weight: 550; }
+.hesap-menu span { font-size: 1.4rem; line-height: 1; }
+.hesap-menu a:hover { background: #f1f7f5; }
+.hesap-menu a[aria-current="page"] { color: #0d5d4e; background: #dff3ec; font-weight: 700; }
+.hesap-icerik { padding: clamp(20px,3vw,32px); }
+.hesap-icerik h2 { font-weight: 700; font-size: 1.38rem; letter-spacing: -.025em; margin: 0; }
+.hesap-aciklama { color: #4a6465; line-height: 1.55; font-size: .95rem; margin: 8px 0 24px; }
+.hesap .form-label { font-weight: 620; font-size: .93rem; margin-bottom: 6px; }
+.hesap .form-control { border-color: #b9ceca; min-height: 44px; border-radius: 9px; }
+.hesap .form-text { color: #536968; margin-top: 6px; }
+.hesap .form-control:focus { border-color: #1c8572; box-shadow: 0 0 0 3px #1c857223; }
+.hesap .input-validation-error { border-color: #bd3445; }
+.hesap .field-validation-error { display: block; margin-top: 5px; font-size: .9rem; }
+.hesap-ayrac { border-top: 1px solid #deeae6; padding-top: 17px; margin-top: 22px; }
+.hesap-kaydet { margin-top: 22px; background: #096858; color: #fff; padding: 10px 20px; font-weight: 650; border-radius: 9px; }
+.hesap-kaydet:hover, .hesap-kaydet:focus { color: white; background: #054f43; }
+@media (max-width: 760px) {
+    .hesap { margin: 22px auto; }
+    .hesap-grid { grid-template-columns: minmax(0,1fr); gap: 15px; }
+    .hesap-menu { display: flex; justify-content: space-between; padding: 9px; gap: 2px; }
+    .hesap-menu a { justify-content: center; flex: 1 0 auto; padding: 10px 5px; font-size: .91rem; }
+    .hesap-menu span { display: none; }
+    .hesap-kimlik { padding: 16px; }
+    .hesap-kaydet { width: 100%; }
+}

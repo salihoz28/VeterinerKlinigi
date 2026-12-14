@@ -62,41 +62,103 @@ else
         }
         else
         {
-            <table class="table table-striped align-middle">
-                <thead>
-                    <tr>
-                        <th scope="col">Veteriner hekim</th>
-                        <th scope="col">Saat (Türkiye)</th>
-                        <th scope="col">İşlem</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var secenek in Model.UygunSaatler)
-                    {
-                        <tr>
-                            <td>@secenek.HekimAdi</td>
-                            <td>
-                                @secenek.Baslangic.ToString("HH:mm") –
-                                @secenek.Bitis.ToString("HH:mm")
-                            </td>
-                            <td>
-                                <form asp-action="Al" method="post">
-                                    <input type="hidden" name="HayvanId" value="@Model.HayvanId" />
-                                    <input type="hidden" name="HizmetId" value="@Model.HizmetId" />
-                                    <input type="hidden" name="Tarih"
-                                           value="@(Model.Tarih.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" />
-                                    <input type="hidden" name="HekimId" value="@secenek.HekimId" />
-                                    <input type="hidden" name="Saat"
-                                           value="@(secenek.Baslangic.ToString("HH:mm:ss", CultureInfo.InvariantCulture))" />
-                                    <button type="submit" class="btn btn-sm btn-success">
-                                        Randevu al
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+            <form asp-action="Al" method="post" id="randevuFormu">
+
+                <input type="hidden" name="HayvanId" value="@Model.HayvanId" />
+
+                <input type="hidden" name="HizmetId" value="@Model.HizmetId" />
+
+                <input type="hidden" name="Tarih"
+                       value="@(Model.Tarih.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" />
+
+                <input type="hidden" name="HekimId" />
+
+                <input type="hidden" name="Saat" />
+
+                <div class="row align-items-end g-3">
+
+                    <div class="col-md-9">
+
+                        <label for="hekimSaat" class="form-label">
+                            Veteriner Hekim ve Randevu Saati
+                        </label>
+
+                        <select id="hekimSaat" class="form-select" required>
+
+                            <option value="">Hekim ve saat seçiniz</option>
+
+                            @for (int i = 0; i < Model.UygunSaatler.Count; i++)
+                            {
+                                var secenek = Model.UygunSaatler[i];
+
+                                var baslangic = secenek.Baslangic.ToString(
+                                    "HH:mm:ss", CultureInfo.InvariantCulture);
+
+                                <option value="@i"
+                                        data-hekim="@secenek.HekimId"
+                                        data-saat="@baslangic">
+
+                                    @secenek.HekimAdi |
+                                    @secenek.Baslangic.ToString("HH:mm") -
+                                    @secenek.Bitis.ToString("HH:mm")
+
+                                </option>
+                            }
+
+                        </select>
+
+                    </div>
+
+                    <div class="col-md-3">
+
+                        <button type="submit"
+                                id="randevuAl"
+                                class="btn btn-success w-100"
+                                disabled>
+
+                            Randevu Al
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+            <script>
+                const form = document.getElementById("randevuFormu");
+                const liste = document.getElementById("hekimSaat");
+                const buton = document.getElementById("randevuAl");
+
+                function secimiGuncelle() {
+
+                    const secenek = liste.selectedOptions[0];
+
+                    form.elements.HekimId.value = secenek?.dataset.hekim || "";
+
+                    form.elements.Saat.value = secenek?.dataset.saat || "";
+
+                    buton.disabled = !form.elements.HekimId.value ||
+                        !form.elements.Saat.value;
+                }
+
+                liste.addEventListener("change", secimiGuncelle);
+
+                secimiGuncelle();
+
+                // Hayvan, hizmet veya tarih değişirse eski saat seçimini kaldırır.
+                document.getElementById("HayvanId").form.addEventListener("change", () => {
+
+                    liste.selectedIndex = 0;
+
+                    liste.options[0].text = "Önce uygun saatleri tekrar göster";
+
+                    liste.disabled = true;
+
+                    secimiGuncelle();
+                });
+            </script>
         }
     }
 }

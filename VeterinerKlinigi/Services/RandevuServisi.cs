@@ -271,12 +271,15 @@ public class RandevuServisi
 
         return degisenSatirSayisi == 1;
     }
-    public async Task<List<Randevu>> MuayeneleriGetirAsync(string veterinerKullaniciId)
+    public async Task<List<Randevu>> MuayeneleriGetirAsync(
+    string veterinerKullaniciId)
     {
         return await _context.Randevular
             .AsNoTracking()
-            .Where(r => r.VeterinerHekim.KullaniciId == veterinerKullaniciId &&
-                        r.Durum == RandevuDurumu.Onaylandi)
+            .Where(r =>
+                r.VeterinerHekim.KullaniciId == veterinerKullaniciId &&
+                (r.Durum == RandevuDurumu.Onaylandi ||
+                 r.Durum == RandevuDurumu.Tamamlandi))
             .Include(r => r.EvcilHayvan)
             .Include(r => r.Hizmet)
             .OrderBy(r => r.BaslangicUtc)

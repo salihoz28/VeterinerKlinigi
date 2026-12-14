@@ -2,53 +2,285 @@
 
 @{
     ViewData["Title"] = "Muayenelerim";
-    var klinikSaatDilimi = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
+
+    var klinikSaatDilimi =
+        TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
+
     var simdiUtc = DateTime.UtcNow;
+
+    // Güncel muayeneler
+    var guncelMuayeneler = Model
+        .Where(r => r.Durum == RandevuDurumu.Onaylandi)
+        .OrderBy(r => r.BaslangicUtc)
+        .ToList();
+
+    // Geçmiş muayeneleri hayvanlara göre gruplandır
+    var gecmisMuayeneler = Model
+        .Where(r => r.Durum == RandevuDurumu.Tamamlandi)
+        .OrderByDescending(r => r.BaslangicUtc)
+        .ThenByDescending(r => r.Id)
+        .ToLookup(r => r.EvcilHayvanId);
 }
 
-<h1>Muayenelerim</h1>
+<h1 class="mb-4">Muayenelerim</h1>
 
 @if (TempData["BasariMesaji"] is string basari)
 {
-    <div class="alert alert-success" role="status">@basari</div>
+    <div class="alert alert-success">
+        @basari
+    </div>
 }
 
 @if (TempData["UyariMesaji"] is string uyari)
 {
-    <div class="alert alert-warning" role="alert">@uyari</div>
+    <div class="alert alert-warning">
+        @uyari
+    </div>
 }
 
-@if (Model.Count == 0)
+<!-- GÜNCEL MUAYENELER -->
+
+<h3 class="mb-3">
+    Güncel Muayeneler
+    <span class="badge bg-primary">
+        @guncelMuayeneler.Count
+    </span>
+</h3>
+
+@if (guncelMuayeneler.Count == 0)
 {
-    <p>Tamamlanmayı bekleyen onaylanmış randevun yok.</p>
+    <div class="alert alert-info">
+        Bekleyen muayeneniz bulunmamaktadır.
+    </div>
 }
 
-@foreach (var randevu in Model)
+@foreach (var randevu in guncelMuayeneler)
 {
     var yerelSaat = TimeZoneInfo.ConvertTimeFromUtc(
         randevu.BaslangicUtc, klinikSaatDilimi);
 
-    <section class="card mb-3">
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header bg-primary text-white">
+
+            <h5 class="mb-0">
+                @randevu.EvcilHayvan.Ad
+                -
+                @randevu.Hizmet.Ad
+            </h5>
+
+        </div>
+
         <div class="card-body">
-            <h2 class="h5">@randevu.EvcilHayvan.Ad — @randevu.Hizmet.Ad</h2>
-            <p>Randevu no @randevu.Id · @yerelSaat.ToString("dd.MM.yyyy HH:mm")</p>
+
+            <div class="row">
+
+                <div class="col-md-6">
+
+                    <p>
+                        <strong>Hayvan Adı</strong>
+                        @randevu.EvcilHayvan.Ad
+                    </p>
+
+                    <p>
+                        <strong>Türü</strong>
+                        @randevu.EvcilHayvan.Tur
+                    </p>
+
+                    <p>
+                        <strong>Irkı</strong>
+                        @randevu.EvcilHayvan.Irk
+                    </p>
+
+                    <p>
+                        <strong>Kilosu</strong>
+                        @randevu.EvcilHayvan.Kilo kg
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <p>
+                        <strong>Randevu No</strong>
+                        @randevu.Id
+                    </p>
+
+                    <p>
+                        <strong>Hizmet</strong>
+                        @randevu.Hizmet.Ad
+                    </p>
+
+                    <p>
+                        <strong>Tarih</strong>
+                        @yerelSaat.ToString("dd.MM.yyyy")
+                    </p>
+
+                    <p>
+                        <strong>Saat</strong>
+                        @yerelSaat.ToString("HH:mm")
+                    </p>
+
+                </div>
+
+            </div>
+
+            <!-- Hayvan daha önce muayene edilmiş mi? -->
+            @if (gecmisMuayeneler.Contains(randevu.EvcilHayvanId))
+            {
+                <a href="#gecmis-@randevu.EvcilHayvanId"
+                   class="btn btn-outline-primary mb-3"
+                   onclick="document.getElementById(this.hash.slice(1)).open = true;">
+
+                    Geçmiş Muayeneleri Gör
+                    (@gecmisMuayeneler[randevu.EvcilHayvanId].Count())
+
+                </a>
+            }
+            else
+            {
+                <div class="alert alert-secondary">
+                    Bu hayvanı daha önce muayene etmediniz.
+                </div>
+            }
+
+            <hr />
 
             @if (randevu.BaslangicUtc <= simdiUtc)
             {
-                <form asp-action="Tamamla" asp-route-id="@randevu.Id" method="post">
-                    <label for="not-@randevu.Id" class="form-label">Muayene notu</label>
-                    <textarea id="not-@randevu.Id" name="muayeneNotu"
-                              class="form-control mb-2" rows="3"
-                              maxlength="2000" required></textarea>
-                    <button type="submit" class="btn btn-primary">
-                        Notu kaydet ve tamamla
+                <form asp-action="Tamamla"
+                      asp-route-id="@randevu.Id"
+                      method="post">
+
+                    <label for="not-@randevu.Id"
+                           class="form-label">
+
+                        <strong>Muayene Notu</strong>
+
+                    </label>
+
+                    <textarea id="not-@randevu.Id"
+                              name="muayeneNotu"
+                              class="form-control mb-3"
+                              rows="4"
+                              maxlength="2000"
+                              placeholder="Muayene bulgularını ve uygulanan tedaviyi giriniz."
+                              required></textarea>
+
+                    <button type="submit"
+                            class="btn btn-success">
+
+                        Muayeneyi Tamamla
+
                     </button>
+
                 </form>
             }
             else
             {
-                <p class="text-muted mb-0">Muayene notu randevu saatinde girilebilir.</p>
+                <div class="alert alert-warning mb-0">
+                    Muayene notu randevu saatinde girilebilir.
+                </div>
             }
+
         </div>
-    </section>
+
+    </div>
+}
+
+<hr class="my-5" />
+
+<!-- GEÇMİŞ MUAYENELER -->
+
+<h3 class="mb-3">
+    Geçmiş Muayeneler
+</h3>
+
+@if (gecmisMuayeneler.Count == 0)
+{
+    <div class="alert alert-info">
+        Henüz tamamlanmış muayeneniz bulunmamaktadır.
+    </div>
+}
+
+@foreach (var grup in gecmisMuayeneler)
+{
+    var hayvan = grup.First().EvcilHayvan;
+
+    <details id="gecmis-@grup.Key"
+             class="card shadow-sm mb-3">
+
+        <summary class="card-header bg-light p-3"
+                 style="cursor:pointer;">
+
+            <strong>
+                @hayvan.Ad
+            </strong>
+
+            - @hayvan.Tur
+            - @hayvan.Irk
+            - Hayvan No @hayvan.Id
+
+            <span class="badge bg-success ms-2">
+                @grup.Count() Muayene
+            </span>
+
+        </summary>
+
+        <div class="card-body">
+
+            @foreach (var eskiRandevu in grup)
+            {
+                var eskiTarih = TimeZoneInfo.ConvertTimeFromUtc(
+                    eskiRandevu.BaslangicUtc,
+                    klinikSaatDilimi);
+
+                <div class="card border-success mb-3">
+
+                    <div class="card-header bg-success text-white">
+
+                        @eskiTarih.ToString("dd.MM.yyyy HH:mm")
+                        -
+                        @eskiRandevu.Hizmet.Ad
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <p>
+                            <strong>Randevu No</strong>
+                            @eskiRandevu.Id
+                        </p>
+
+                        <p>
+                            <strong>Hizmet</strong>
+                            @eskiRandevu.Hizmet.Ad
+                        </p>
+
+                        <p>
+                            <strong>Muayene Notu</strong>
+                        </p>
+
+                        @if (!string.IsNullOrWhiteSpace(eskiRandevu.MuayeneNotu))
+                        {
+                            <div class="bg-light border rounded p-3"
+                                 style="white-space: pre-wrap; overflow-wrap: anywhere;">
+                                @eskiRandevu.MuayeneNotu
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-muted">
+                                Muayene notu bulunmamaktadır.
+                            </p>
+                        }
+
+                    </div>
+
+                </div>
+            }
+
+        </div>
+
+    </details>
 }

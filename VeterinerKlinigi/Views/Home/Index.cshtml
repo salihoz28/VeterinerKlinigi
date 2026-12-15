@@ -1,8 +1,171 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
-}
+@{
+    ViewData["Title"] = "Ana sayfa";
+    var hekim = User.IsInRole("Veteriner");
+    var admin = User.IsInRole("Admin");
+    var uye = User.IsInRole("Üye");
+    var personel = hekim || admin;
+    var misafir = User.Identity?.IsAuthenticated != true;
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+    // Üyelik gerektiren bağlantılar oturum açıldıktan sonra ilgili ekrana döner.
+    string? UyeAdresi(string bolum, string islem)
+    {
+        var adres = Url.Action(islem, bolum, new { area = "" });
+        if (misafir)
+        {
+            return Url.Page("/Account/Login", new { area = "Identity", returnUrl = adres });
+        }
+        return uye ? adres : Url.Action("Index", "Hesabim", new { area = "" });
+    }
+
+    var hedef = hekim ? Url.Action("Index", "Muayeneler")
+              : admin ? Url.Action("Index", "RandevuOnaylari")
+              : UyeAdresi("Randevular", "Al");
+    var dugme = hekim ? "Muayenelerim" : admin ? "Randevu onayları"
+              : uye || misafir ? "Randevu al" : "Hesabım";
+}
+<section class="hp-hero" aria-labelledby="karsilama">
+    <div class="hp-hero-body">
+        <p class="hp-label">
+            <svg class="hp-icon" aria-hidden="true"><use href="#hp-pati" /></svg>
+            HappyPet Veteriner Kliniği
+        </p>
+        <h1 id="karsilama">Sağlıklı patiler,<br /><span>mutlu dostlar.<svg aria-hidden="true" viewBox="0 0 272 22" preserveAspectRatio="none"><path d="M4 16Q100 -3 264 11Q132 8 82 16" /></svg></span></h1>
+        @if (personel)
+        {
+            <p class="hp-intro">Kliniğin randevu taleplerini incele, günün programını buradan takip et.</p>
+        }
+        else
+        {
+            <p class="hp-intro">Dostun için uygun saati seç. Randevularını, aşı tarihlerini ve muayene notlarını tek yerden takip et.</p>
+        }
+        <div class="hp-actions">
+            <a class="hp-button" href="@hedef">
+                <svg class="hp-icon" aria-hidden="true"><use href="#hp-takvim" /></svg>@dugme
+            </a>
+            <a class="hp-button hp-white" asp-controller="Hizmetler" asp-action="Index">
+                Hizmetleri incele <svg class="hp-icon" aria-hidden="true"><use href="#hp-ok" /></svg>
+            </a>
+        </div>
+    </div>
+    <div class="hp-scene">
+        <svg class="hp-sun" viewBox="0 0 600 510" aria-hidden="true">
+            <path d="M0 510C-6 310 30 159 151 86C261 19 415 16 497 116S606 367 596 510Z" fill="#ffce64" />
+            <path d="M15 471C22 305 86 138 269 76C466 10 590 245 587 438" fill="none" stroke="#fff5d8" stroke-width="2" stroke-dasharray="7 9"/>
+        </svg>
+        <img src="~/images/happypet/dostlar.webp" width="1402" height="1122" alt="Mavi fularlı bir beagle ve ona bakan gri yavru kedi." fetchpriority="high" asp-append-version="true" />
+        <svg class="hp-love" viewBox="0 0 86 81" aria-hidden="true">
+            <path d="M40 73C31 68 5 42 6 24C7 6 32 3 40 27C44 10 61 0 73 10C90 23 71 55 40 73Z" fill="#ff765c" stroke="white" stroke-width="5" stroke-linejoin="round"/>
+            <path d="M56 22Q63 14 68 20" fill="none" stroke="#fff1dd" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <svg class="hp-rays" viewBox="0 0 80 80" aria-hidden="true">
+            <path d="M10 59L34 63M18 23L45 44M56 9L62 32" fill="none" stroke="#2154ce" stroke-width="7" stroke-linecap="round" />
+        </svg>
+        <svg class="hp-stars" viewBox="0 0 70 68" aria-hidden="true">
+            <path d="M26 3Q28 25 49 28Q29 31 26 53Q22 31 3 28Q23 25 26 3ZM55 38Q57 50 68 52Q57 54 55 65Q52 54 42 52Q53 50 55 38Z" fill="white" stroke="white" stroke-width="3" stroke-linejoin="round" />
+        </svg>
+    </div>
+</section>
+
+<nav class="hp-quick" aria-label="Hızlı işlemler">
+    @if (personel)
+    {
+        <a class="hp-tile hp-blue" asp-controller="RandevuOnaylari" asp-action="Index">
+            <span class="hp-round"><svg class="hp-icon" aria-hidden="true"><use href="#hp-takvim" /></svg></span>
+            <span><strong>Randevu onayları</strong><small>Bekleyen talepleri incele</small></span>
+            <svg class="hp-icon" aria-hidden="true"><use href="#hp-ok" /></svg>
+        </a>
+        @if (hekim)
+        {
+            <a class="hp-tile hp-honey" asp-controller="Muayeneler" asp-action="Index">
+                <span class="hp-round"><svg class="hp-icon" aria-hidden="true"><use href="#hp-hekim" /></svg></span>
+                <span><strong>Muayenelerim</strong><small>Güncel ve geçmiş kayıtlar</small></span>
+                <svg class="hp-icon" aria-hidden="true"><use href="#hp-ok" /></svg>
+            </a>
+        }
+        else
+        {
+            <a class="hp-tile hp-honey" asp-controller="Hizmetler" asp-action="Index">
+                <span class="hp-round"><svg class="hp-icon" aria-hidden="true"><use href="#hp-dosya" /></svg></span>
+                <span><strong>Hizmetler</strong><small>Süre ve ücretleri yönet</small></span>
+                <svg class="hp-icon" aria-hidden="true"><use href="#hp-ok" /></svg>
+            </a>
+        }
+        @if (admin)
+        {
+            <a class="hp-tile hp-rose" asp-controller="VeterinerHekimler" asp-action="Index">
+                <span class="hp-round"><svg class="hp-icon" aria-hidden="true"><use href="#hp-hesap" /></svg></span>
+                <span><strong>Veteriner hekimler</strong><small>Hekim ve çalışma saatleri</small></span>
+                <svg class="hp-icon" aria-hidden="true"><use href="#hp-ok" /></svg>
+            </a>
+        }
+        else
+        {
+            <a class="hp-tile hp-rose" asp-controller="Hesabim" asp-action="Index">
+                <span class="hp-round"><svg class="hp-icon" aria-hidden="true"><use href="#hp-hesap" /></svg></span>
+                <span><strong>Hesabım</strong><small>Profil bilgilerini düzenle</small></span>
+                <svg class="hp-icon" aria-hidden="true"><use href="#hp-ok" /></svg>
+            </a>
+        }
+    }
+    else
+    {
+        <a class="hp-tile hp-blue" href="@UyeAdresi("EvcilHayvanlar", "Index")">
+            <span class="hp-round"><svg class="hp-icon" aria-hidden="true"><use href="#hp-pati" /></svg></span>
+            <span><strong>Hayvanlarım</strong><small>Profil ve sağlık bilgileri</small></span>
+            <svg class="hp-icon" aria-hidden="true"><use href="#hp-ok" /></svg>
+        </a>
+        <a class="hp-tile hp-honey" href="@UyeAdresi("Randevular", "Index")">
+            <span class="hp-round"><svg class="hp-icon" aria-hidden="true"><use href="#hp-takvim" /></svg></span>
+            <span><strong>Randevularım</strong><small>Onay durumu ve muayene notları</small></span>
+            <svg class="hp-icon" aria-hidden="true"><use href="#hp-ok" /></svg>
+        </a>
+        <a class="hp-tile hp-rose" href="@UyeAdresi("EvcilHayvanlar", "Index")">
+            <span class="hp-round"><svg class="hp-icon" aria-hidden="true"><use href="#hp-asi" /></svg></span>
+            <span><strong>Aşı takvimi</strong><small>Hayvanını seç, aşılarına bak</small></span>
+            <svg class="hp-icon" aria-hidden="true"><use href="#hp-ok" /></svg>
+        </a>
+    }
+</nav>
+
+<section class="hp-clinic" id="klinik" aria-labelledby="klinik-baslik">
+    <div class="hp-photo">
+        <img src="~/images/happypet/klinik.webp" asp-append-version="true" alt="Veteriner hekim gri kedinin kalbini dinliyor."
+             width="1200" height="900" loading="lazy" />
+        <span aria-hidden="true"><svg class="hp-icon"><use href="#hp-kalp" /></svg></span>
+    </div>
+    <div>
+        <p class="hp-label"><svg class="hp-icon" aria-hidden="true"><use href="#hp-pati" /></svg>Kliniğimiz</p>
+        <h2 id="klinik-baslik">Her dostun kendi sağlık dosyası var.</h2>
+        <p>Son aşısı ne zamandı? Hekim son kontrolde ne önermişti? HappyPet’te her hayvanın kayıtlarını ayrı ayrı tutabilir, bir sonraki ziyaretine kolayca hazırlanabilirsin.</p>
+        <ul class="hp-benefits">
+            <li><svg class="hp-icon" aria-hidden="true"><use href="#hp-hekim" /></svg>Hekimini ve uygun saati listeden seç.</li>
+            <li><svg class="hp-icon" aria-hidden="true"><use href="#hp-dosya" /></svg>Muayene sonrasında hekimin notlarını oku.</li>
+            <li><svg class="hp-icon" aria-hidden="true"><use href="#hp-asi" /></svg>Yapılan aşıları ve sonraki doz tarihini kaydet.</li>
+        </ul>
+        <a class="hp-link" asp-controller="Hizmetler" asp-action="Index">Hizmetleri ve ücretleri incele <svg class="hp-icon" aria-hidden="true"><use href="#hp-ok" /></svg></a>
+    </div>
+</section>
+<section id="sorular" class="hp-faq" aria-labelledby="soru-baslik">
+    <div>
+        <p class="hp-label"><svg class="hp-icon" aria-hidden="true"><use href="#hp-pati" /></svg>Yardım</p>
+        <h2 id="soru-baslik">Sık sorulan sorular</h2>
+    </div>
+    <div class="hp-questions">
+        <details>
+            <summary>İlk randevumu nasıl alabilirim?</summary>
+            <p>Üye hesabına giriş yap. Hayvanlarım sayfasından dostunu kaydet. Randevu al sayfasında hayvanını, hizmeti ve tarihi seç. Uygun saatleri göster düğmesine basıp listeden hekim ve saati seçerek talebini gönder.</p>
+        </details>
+        <details>
+            <summary>Randevumun onaylandığını nasıl anlarım?</summary>
+            <p>Randevularım sayfasındaki Durum sütununa bak. “Bekliyor” yazan talepler henüz kesinleşmedi. Klinik talebini kabul ettiğinde “Onaylandı” yazısını görürsün.</p>
+        </details>
+        <details>
+            <summary>Aşı tarihlerini nereden takip edebilirim?</summary>
+            <p>Hayvanlarım sayfasında ilgili hayvanın yanındaki Aşı geçmişi düğmesine bas. Burada önceki aşıları görebilir, yeni bir kayıt ekleyebilir ve sonraki doz tarihine bakabilirsin.</p>
+        </details>
+        <details>
+            <summary>Muayene notlarını nerede görebilirim?</summary>
+            <p>Randevularım sayfasında tamamlanan randevuyu bul. Hekimin eklediği açıklama Muayene notu sütununda görünür.</p>
+        </details>
+    </div>
+</section>

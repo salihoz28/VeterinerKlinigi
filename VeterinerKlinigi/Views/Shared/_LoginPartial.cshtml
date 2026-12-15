@@ -1,30 +1,19 @@
-﻿@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
-
-<ul class="navbar-nav">
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<div class="hp-account">
     @if (User.Identity?.IsAuthenticated == true)
     {
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="" asp-controller="Hesabim" asp-action="Index">
-                Hesabım
-            </a>
-        </li>
-        <li class="nav-item">
-            <form asp-area="Identity" asp-page="/Account/Logout" method="post">
-                <button type="submit" class="nav-link btn btn-link text-dark">
-                    Çıkış Yap
-                </button>
-            </form>
-        </li>
+        <a class="hp-button hp-outline" asp-area="" asp-controller="Hesabim" asp-action="Index">
+            <svg class="hp-icon" aria-hidden="true"><use href="#hp-hesap" /></svg>Hesabım
+        </a>
+        <form asp-area="Identity" asp-page="/Account/Logout" method="post">
+            <button type="submit" class="hp-text-button">Çıkış yap</button>
+        </form>
     }
     else
     {
-        <li class="nav-item">
-            <a class="nav-link text-dark"
-               asp-area="Identity" asp-page="/Account/Register">Kayıt Ol</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-dark"
-               asp-area="Identity" asp-page="/Account/Login">Giriş Yap</a>
-        </li>
+        <a class="hp-text-button" asp-area="Identity" asp-page="/Account/Login">
+            <svg class="hp-icon" aria-hidden="true"><use href="#hp-hesap" /></svg>Giriş yap
+        </a>
+        <a class="hp-button" asp-area="Identity" asp-page="/Account/Register">Kayıt ol</a>
     }
-</ul>
+</div>

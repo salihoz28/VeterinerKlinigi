@@ -1,88 +1,117 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+@{
+    var bolum = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var islem = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var kimlikSayfasi = ViewContext.RouteData.Values["page"]?.ToString();
+    var anaSayfa = bolum == "Home" && islem == "Index";
+    var uye = User.IsInRole("Üye");
+    var hekim = User.IsInRole("Veteriner");
+    var admin = User.IsInRole("Admin");
+    var randevuAl = bolum == "Randevular" && islem == "Al";
+    var kayit = kimlikSayfasi == "/Account/Register";
+    var yanGorsel = randevuAl || kayit || (bolum == "EvcilHayvanlar" && islem == "Ekle");
+    var panel = anaSayfa ? "hp-home" : bolum == "Hesabim" ? "hp-profile" :
+                bolum == "Hizmetler" && islem == "Index" ? "hp-services" : "hp-panel";
+    var yonetim = bolum == "RandevuOnaylari" || bolum == "Muayeneler" || bolum == "VeterinerHekimler";
+}
+<!DOCTYPE html>
+<html lang="tr">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - VeterinerKlinigi</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#194cc9" />
+    <title>@ViewData["Title"] · HappyPet Veteriner Kliniği</title>
     <script type="importmap"></script>
+    <link rel="icon" type="image/png" href="~/images/happypet/favicon.png" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/VeterinerKlinigi.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/happypet.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">VeterinerKlinigi</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+<body class="hp-site @(anaSayfa ? "hp-landing" : "hp-inside")">
+    <a class="visually-hidden-focusable hp-skip" href="#icerik">İçeriğe geç</a>
+    <partial name="_HappyPetIkonlar" />
+    <header class="hp-header">
+        <nav class="navbar navbar-expand-xl hp-wrap hp-nav" aria-label="Ana menü">
+            <a class="hp-brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="HappyPet Veteriner Kliniği ana sayfa">
+                <img src="~/images/happypet/logo.png" width="188" height="45" alt="HappyPet" asp-append-version="true" />
+            </a>
+            <button type="button" class="navbar-toggler hp-toggle" data-bs-toggle="collapse"
+                    data-bs-target="#hpMenu" aria-controls="hpMenu" aria-expanded="false" aria-label="Menüyü aç veya kapat">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="hpMenu">
+                <ul class="navbar-nav hp-links">
+                    <li><a aria-current="@(anaSayfa ? "page" : null)" asp-area="" asp-controller="Home" asp-action="Index">Ana sayfa</a></li>
+                    <li><a aria-current="@(bolum == "Hizmetler" ? "page" : null)" asp-area="" asp-controller="Hizmetler" asp-action="Index">Hizmetler</a></li>
+                    @if (!uye && !admin && !hekim)
+                    {
+                        <li><a asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="klinik">Kliniğimiz</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="sorular">Sık sorulanlar</a></li>
+                    }
+                    @if (uye)
+                    {
+                        <li><a aria-current="@(bolum == "EvcilHayvanlar" ? "page" : null)" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">Hayvanlarım</a></li>
+                        <li><a aria-current="@(randevuAl ? "page" : null)" asp-area="" asp-controller="Randevular" asp-action="Al">Randevu al</a></li>
+                        <li><a aria-current="@(bolum == "Randevular" && !randevuAl ? "page" : null)" asp-area="" asp-controller="Randevular" asp-action="Index">Randevularım</a></li>
+                    }
+                    @if (admin || hekim)
+                    {
+                        <li class="dropdown">
+                            <button class="dropdown-toggle @(yonetim ? "hp-active" : "")" type="button" data-bs-toggle="dropdown" aria-expanded="false">Klinik paneli</button>
+                            <ul class="dropdown-menu">
+                                @if (admin)
+                                {
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="VeterinerHekimler" asp-action="Index">Veteriner hekimler</a></li>
+                                }
+                                <li><a class="dropdown-item" asp-area="" asp-controller="RandevuOnaylari" asp-action="Index">Randevu onayları</a></li>
+                                @if (hekim)
+                                {
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Muayeneler" asp-action="Index">Muayenelerim</a></li>
+                                }
+                            </ul>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Hizmetler" asp-action="Index">Hizmetler</a>
-                        </li>
-                        @if (User.IsInRole("Üye"))
-                        {
-                            <li class="nav-item">
-                                <a asp-area=""
-                                   asp-controller="EvcilHayvanlar"
-                                   asp-action="Index"
-                                   class="nav-link text-dark">Hayvanlarım</a>
-                            </li>
-                            <li class="nav-item">
-                                <a asp-area="" asp-controller="Randevular" asp-action="Al"
-                                   class="nav-link text-dark">Randevu al</a>
-                            </li>
-                            <li class="nav-item">
-                                <a asp-area="" asp-controller="Randevular" asp-action="Index"
-                                   class="nav-link text-dark">Randevularım</a>
-                            </li>
-                        }
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="VeterinerHekimler"
-                                   asp-action="Index">Veteriner Hekimler</a>
-                            </li>
-                        }
-                        @if (User.IsInRole("Admin") || User.IsInRole("Veteriner"))
-                        {
-                            <li class="nav-item">
-                                <a asp-area="" asp-controller="RandevuOnaylari" asp-action="Index"
-                                   class="nav-link text-dark">Randevu Onayları</a>
-                            </li>
-                        }
-                        @if (User.IsInRole("Veteriner"))
-                        {
-                            <li class="nav-item">
-                                <a asp-area="" asp-controller="Muayeneler" asp-action="Index"
-                                   class="nav-link text-dark">Muayenelerim</a>
-                            </li>
-                        }
-                    </ul>
-                    <partial name="_LoginPartial" />
-                </div>
+                    }
+                </ul>
+                <partial name="_LoginPartial" />
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+    <main id="icerik" class="hp-wrap hp-main @(yanGorsel ? "hp-split" : "")">
+        <div class="@panel">
             @RenderBody()
-        </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - VeterinerKlinigi - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+        </div>
+        @if (yanGorsel)
+        {
+            <aside class="hp-side">
+                <img src="~/images/happypet/klinik.webp" width="1200" height="900" asp-append-version="true" alt="Bir veteriner hekim kedinin kalbini dinliyor." />
+                <div>
+                    <svg class="hp-icon" aria-hidden="true"><use href="#hp-kalp" /></svg>
+                    @if (randevuAl)
+                    {
+                        <h2>Randevunu takip et</h2>
+                        <p>Saatler Türkiye saatine göre gösterilir. Talebini gönderdikten sonra Randevularım sayfasında onay durumunu görebilirsin.</p>
+                        <a asp-area="" asp-controller="Randevular" asp-action="Index">Randevularım <span aria-hidden="true">→</span></a>
+                    }
+                    else
+                    {
+                        <h2>Dostunun sağlık dosyası</h2>
+                        <p>Hayvanını kaydettikten sonra aşı tarihlerini ekleyebilir, randevu alabilir ve muayene notlarını takip edebilirsin.</p>
+                    }
+                </div>
+            </aside>
+        }
+    </main>
+    <footer class="hp-end">
+        <div class="hp-wrap">
+            <a class="hp-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                <img src="~/images/happypet/logo.png" width="188" height="45" alt="HappyPet" asp-append-version="true" />
+            </a>
+            <small>© @DateTime.Now.Year HappyPet Veteriner Kliniği</small>
+            <nav aria-label="Alt menü">
+                <a asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="klinik">Kliniğimiz</a>
+                <a asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="sorular">Sık sorulanlar</a>
+                <a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
+            </nav>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

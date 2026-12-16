@@ -1,0 +1,70 @@
+@model KlinikSaatleriFormu
+@using System.Globalization
+@{
+    ViewData["Title"] = "Klinik çalışma saatleri";
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+}
+<h1>Klinik çalışma saatleri</h1>
+<p>Her gün için açılış ve kapanışı Türkiye saatine göre gir. Randevu, klinik ve hekim aynı anda müsaitse alınabilir.</p>
+@if (TempData["BasariMesaji"] is string mesaj)
+{
+    <div class="alert alert-success" role="status">@mesaj</div>
+}
+<div class="alert alert-info">
+    Değişiklikler yeni ve yeniden planlanan randevular için geçerlidir. Önceden alınmış randevular korunur.
+</div>
+<form asp-action="Index" method="post" id="haftalikSaatler">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    @for (int i = 0; i < Model.Gunler.Count; i++)
+    {
+        var gunAdi = turkce.DateTimeFormat.GetDayName(Model.Gunler[i].Gun!.Value);
+        <fieldset class="border-bottom py-3" data-gun>
+            <legend class="visually-hidden">@gunAdi</legend>
+            <input asp-for="Gunler[i].Gun" type="hidden" />
+            <div class="row g-3 align-items-center">
+                <div class="col-6 col-md-3 fw-bold">@gunAdi</div>
+                <div class="col-6 col-md-3">
+                    <div class="form-check form-switch mb-0">
+                        <input asp-for="Gunler[i].Acik" class="form-check-input" role="switch" />
+                        <label asp-for="Gunler[i].Acik" class="form-check-label">
+                            <span class="visually-hidden">@gunAdi</span>
+                            <span data-durum>@(Model.Gunler[i].Acik ? "Açık" : "Kapalı")</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label asp-for="Gunler[i].Acilis" class="form-label">Açılış</label>
+                    <input asp-for="Gunler[i].Acilis" asp-format="{0:HH:mm}" type="time" class="form-control" />
+                    <span asp-validation-for="Gunler[i].Acilis" class="text-danger"></span>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label asp-for="Gunler[i].Kapanis" class="form-label">Kapanış</label>
+                    <input asp-for="Gunler[i].Kapanis" asp-format="{0:HH:mm}" type="time" class="form-control" />
+                    <span asp-validation-for="Gunler[i].Kapanis" class="text-danger"></span>
+                </div>
+            </div>
+        </fieldset>
+    }
+    <button class="btn btn-primary mt-4" type="submit">Saatleri kaydet</button>
+</form>
+@section Scripts {
+    <script>
+        document.querySelectorAll("#haftalikSaatler [data-gun]").forEach(satir => {
+            const secim = satir.querySelector("input[type=checkbox]");
+            const [acilis, kapanis] = satir.querySelectorAll("input[type=time]");
+            function guncelle() {
+                const acik = secim.checked;
+                satir.querySelector("[data-durum]").textContent = acik ? "Açık" : "Kapalı";
+                for (const saat of [acilis, kapanis]) {
+                    saat.disabled = !acik;
+                    saat.required = acik;
+                }
+                const hatali = acik && acilis.value && kapanis.value && acilis.value >= kapanis.value;
+                kapanis.setCustomValidity(hatali ? "Kapanış açılıştan sonra olmalı." : "");
+            }
+            satir.addEventListener("input", guncelle);
+            satir.addEventListener("change", guncelle);
+            guncelle();
+        });
+    </script>
+}

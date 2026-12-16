@@ -26,6 +26,9 @@ public class RandevuServisi
         DateOnly tarih,
         TimeOnly saat)
     {
+        if (tarih == DateOnly.MaxValue || tarih == DateOnly.MinValue)
+            return (null, "Geçerli bir randevu tarihi seç.");
+
         var yerelBaslangic = tarih.ToDateTime(saat);
         var baslangicUtc = TimeZoneInfo.ConvertTimeToUtc(
             yerelBaslangic, KlinikSaatDilimi);
@@ -69,6 +72,12 @@ public class RandevuServisi
 
             var bitisSaati = TimeOnly.FromTimeSpan(bitisZamani);
             var gun = tarih.DayOfWeek;
+
+            var klinik = await KlinikSaatiniBulAsync(gun);
+            if (klinik is null || !klinik.Kapsar(saat, bitisSaati))
+            {
+                return (null, "Klinik bu saatlerde kapalı. Hizmet kapanışa kadar bitmeli.");
+            }
 
             var musait = await _context.VeterinerMusaitlikleri.AnyAsync(m =>
                 m.VeterinerHekimId == hekimId &&
@@ -154,6 +163,12 @@ public class RandevuServisi
 
         var gun = tarih.DayOfWeek;
 
+        var klinik = await KlinikSaatiniBulAsync(gun);
+        if (klinik is null || !klinik.Acik)
+        {
+            return sonuc;
+        }
+
         var araliklar = await _context.VeterinerMusaitlikleri
             .Where(m => m.Gun == gun &&
                 _context.VeterinerHizmetleri.Any(v =>
@@ -199,9 +214,11 @@ public class RandevuServisi
 
         foreach (var aralik in araliklar)
         {
-            var sonSaat = aralik.BitisSaati.ToTimeSpan();
+            // Yalnızca iki çalışma aralığının kesişiminde saat öner.
+            var ilkSaat = aralik.BaslangicSaati > klinik.Acilis ? aralik.BaslangicSaati : klinik.Acilis;
+            var sonSaat = (aralik.BitisSaati < klinik.Kapanis ? aralik.BitisSaati : klinik.Kapanis).ToTimeSpan();
 
-            for (var saat = aralik.BaslangicSaati.ToTimeSpan();
+            for (var saat = ilkSaat.ToTimeSpan();
                  saat + hizmetSuresi <= sonSaat;
                  saat += secimAraligi)
             {
@@ -230,6 +247,12 @@ public class RandevuServisi
 
         return sonuc;
     }
+    private Task<KlinikCalismaSaati?> KlinikSaatiniBulAsync(DayOfWeek gun)
+    {
+        return _context.KlinikCalismaSaatleri.AsNoTracking()
+            .SingleOrDefaultAsync(k => k.Gun == gun);
+    }
+
     private IQueryable<Randevu> YetkiliBekleyenRandevular(
     string kullaniciId, bool adminMi)
     {

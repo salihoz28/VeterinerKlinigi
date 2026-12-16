@@ -11,7 +11,7 @@
     var yanGorsel = randevuAl || kayit || (bolum == "EvcilHayvanlar" && islem == "Ekle");
     var panel = anaSayfa ? "hp-home" : bolum == "Hesabim" ? "hp-profile" :
                 bolum == "Hizmetler" && islem == "Index" ? "hp-services" : "hp-panel";
-    var yonetim = bolum == "RandevuOnaylari" || bolum == "Muayeneler" || bolum == "VeterinerHekimler";
+    var yonetim = bolum == "KlinikSaatleri" || bolum == "RandevuOnaylari" || bolum == "Muayeneler" || bolum == "VeterinerHekimler";
 }
 <!DOCTYPE html>
 <html lang="tr">
@@ -61,6 +61,7 @@
                             <ul class="dropdown-menu">
                                 @if (admin)
                                 {
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="KlinikSaatleri" asp-action="Index">Klinik çalışma saatleri</a></li>
                                     <li><a class="dropdown-item" asp-area="" asp-controller="VeterinerHekimler" asp-action="Index">Veteriner hekimler</a></li>
                                 }
                                 <li><a class="dropdown-item" asp-area="" asp-controller="RandevuOnaylari" asp-action="Index">Randevu onayları</a></li>

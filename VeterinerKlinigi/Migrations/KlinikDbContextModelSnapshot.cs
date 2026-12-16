@@ -315,6 +315,25 @@ namespace VeterinerKlinigi.Migrations
                     b.ToTable("Hizmetler");
                 });
 
+            modelBuilder.Entity("VeterinerKlinigi.Models.KlinikCalismaSaati", b =>
+                {
+                    b.Property<int>("Gun")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Acik")
+                        .HasColumnType("boolean");
+
+                    b.Property<TimeOnly>("Acilis")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<TimeOnly>("Kapanis")
+                        .HasColumnType("time without time zone");
+
+                    b.HasKey("Gun");
+
+                    b.ToTable("KlinikCalismaSaatleri");
+                });
+
             modelBuilder.Entity("VeterinerKlinigi.Models.Randevu", b =>
                 {
                     b.Property<int>("Id")

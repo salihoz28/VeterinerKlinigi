@@ -4,6 +4,7 @@ namespace VeterinerKlinigi.Models;
 
 public class VeterinerMusaitlikFormu
 {
+    public Dictionary<DayOfWeek, KlinikCalismaSaati> KlinikSaatleri { get; set; } = new();
     public int HekimId { get; set; }
     public string HekimAdi { get; set; } = string.Empty;
     public List<VeterinerMusaitlik> Araliklar { get; set; } = new();

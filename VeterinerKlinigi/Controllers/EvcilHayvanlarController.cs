@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using Npgsql;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -169,8 +170,23 @@ public class EvcilHayvanlarController : Controller
             return NotFound();
         }
 
+        if (await _context.Randevular.AnyAsync(r => r.EvcilHayvanId == id))
+        {
+            ModelState.AddModelError("", "Bu hayvana bağlı randevu var. Geçmişini korumak için hayvan kaydı silinemez.");
+            return View("Sil", hayvan);
+        }
+
         _context.EvcilHayvanlar.Remove(hayvan);
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException hata) when (hata.GetBaseException() is PostgresException
+               { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            ModelState.AddModelError("", "Bu kayıt başka bir işlemde kullanılıyor. Silinemedi.");
+            return View("Sil", hayvan);
+        }
 
         return RedirectToAction(nameof(Index));
     }

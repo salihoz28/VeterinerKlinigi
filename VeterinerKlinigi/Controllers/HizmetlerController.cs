@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using Npgsql;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
@@ -119,8 +120,23 @@ public class HizmetlerController : Controller
             return NotFound();
         }
 
+        if (await _context.Randevular.AnyAsync(r => r.HizmetId == id))
+        {
+            ModelState.AddModelError("", "Bu hizmetin randevu kaydı var. Randevu geçmişini korumak için hizmet silinemez.");
+            return View("Sil", hizmet);
+        }
+
         _context.Hizmetler.Remove(hizmet);
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException hata) when (hata.GetBaseException() is PostgresException
+               { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            ModelState.AddModelError("", "Bu kayıt başka bir işlemde kullanılıyor. Silinemedi.");
+            return View("Sil", hizmet);
+        }
 
         return RedirectToAction(nameof(Index));
     }

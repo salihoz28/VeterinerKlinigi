@@ -107,6 +107,12 @@ public class VeterinerHekimlerController : Controller
             return NotFound();
         }
 
+        if (await _context.Randevular.AnyAsync(r => r.VeterinerHekimId == id))
+        {
+            ModelState.AddModelError("", "Bu hekime bağlı randevu var. Randevu geçmişini korumak için hekim kaydı silinemez.");
+            return View("Sil", hekim);
+        }
+
         var kullanici = await _userManager.FindByIdAsync(hekim.KullaniciId);
 
         if (kullanici is null)
@@ -129,8 +135,18 @@ public class VeterinerHekimlerController : Controller
         }
 
         _context.VeterinerHekimler.Remove(hekim);
-        await _context.SaveChangesAsync();
-        await islem.CommitAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+            await islem.CommitAsync();
+        }
+        catch (DbUpdateException hata) when (hata.GetBaseException() is PostgresException
+               { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            await islem.RollbackAsync();
+            ModelState.AddModelError("", "Bu kayıt başka bir işlemde kullanılıyor. Silinemedi.");
+            return View("Sil", hekim);
+        }
 
         TempData["BasariMesaji"] = "Veteriner hekim kaydı silindi.";
         return RedirectToAction(nameof(Index));
@@ -331,6 +347,23 @@ public class VeterinerHekimlerController : Controller
                 return NotFound();
             }
 
+            var klinik = await _context.KlinikCalismaSaatleri.AsNoTracking()
+                .SingleOrDefaultAsync(k => k.Gun == gun);
+
+            if (klinik is null || !klinik.Acik)
+            {
+                ModelState.AddModelError(nameof(form.Gun),
+                    "Klinik bu gün kapalı veya çalışma saatleri tanımlanmamış.");
+                return await MusaitlikFormunuGoster(id, form);
+            }
+
+            if (!klinik.Kapsar(baslangic, bitis))
+            {
+                ModelState.AddModelError(string.Empty,
+                    $"Müsaitlik klinik saatleri içinde olmalı ({klinik.Acilis:HH:mm} – {klinik.Kapanis:HH:mm}).");
+                return await MusaitlikFormunuGoster(id, form);
+            }
+
             var cakismaVar = await _context.VeterinerMusaitlikleri.AnyAsync(aralik =>
                 aralik.VeterinerHekimId == id &&
                 aralik.Gun == gun &&
@@ -385,6 +418,8 @@ public class VeterinerHekimlerController : Controller
 
         form.HekimId = hekim.Id;
         form.HekimAdi = hekim.AdSoyad;
+        form.KlinikSaatleri = await _context.KlinikCalismaSaatleri.AsNoTracking()
+            .ToDictionaryAsync(k => k.Gun);
         form.Araliklar = await _context.VeterinerMusaitlikleri
             .AsNoTracking()
             .Where(aralik => aralik.VeterinerHekimId == id)

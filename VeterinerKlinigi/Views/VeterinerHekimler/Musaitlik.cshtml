@@ -14,32 +14,40 @@
 
     <div class="mb-3">
         <label asp-for="Gun" class="form-label">Gün</label>
-        <select asp-for="Gun" class="form-select">
+        <select asp-for="Gun" class="form-select" required>
             <option value="">Gün seç</option>
-            <option value="Monday">Pazartesi</option>
-            <option value="Tuesday">Salı</option>
-            <option value="Wednesday">Çarşamba</option>
-            <option value="Thursday">Perşembe</option>
-            <option value="Friday">Cuma</option>
-            <option value="Saturday">Cumartesi</option>
-            <option value="Sunday">Pazar</option>
+            @foreach (var gun in Enum.GetValues<DayOfWeek>().OrderBy(g => g == DayOfWeek.Sunday ? 7 : (int)g))
+            {
+                var ad = turkce.DateTimeFormat.GetDayName(gun);
+                if (Model.KlinikSaatleri.TryGetValue(gun, out var k) && k.Acik)
+                {
+                    var ilk = k.Acilis.ToString("HH:mm", CultureInfo.InvariantCulture);
+                    var son = k.Kapanis.ToString("HH:mm", CultureInfo.InvariantCulture);
+                    <option value="@gun" data-ilk="@ilk" data-son="@son">@ad · @ilk – @son</option>
+                }
+                else
+                {
+                    <option value="@gun" disabled>@ad · Kapalı</option>
+                }
+            }
         </select>
         <span asp-validation-for="Gun" class="text-danger"></span>
     </div>
 
     <div class="mb-3">
         <label asp-for="BaslangicSaati" class="form-label">Başlangıç saati</label>
-        <input asp-for="BaslangicSaati" type="time" class="form-control" />
+        <input asp-for="BaslangicSaati" type="time" required class="form-control" />
         <span asp-validation-for="BaslangicSaati" class="text-danger"></span>
     </div>
 
     <div class="mb-3">
         <label asp-for="BitisSaati" class="form-label">Bitiş saati</label>
-        <input asp-for="BitisSaati" type="time" class="form-control" />
+        <input asp-for="BitisSaati" type="time" required class="form-control" />
         <span asp-validation-for="BitisSaati" class="text-danger"></span>
     </div>
 
-    <button type="submit" class="btn btn-primary">Aralık ekle</button>
+    <p id="saatBilgi" role="status" class="text-danger"></p>
+    <button type="submit" id="aralikEkle" class="btn btn-primary">Aralık ekle</button>
     <a asp-action="Index" class="btn btn-outline-secondary">Listeye dön</a>
 </form>
 
@@ -63,6 +71,11 @@ else
                 <span>
                     @turkce.DateTimeFormat.GetDayName(aralik.Gun)
                     · @aralik.BaslangicSaati.ToString("HH:mm")–@aralik.BitisSaati.ToString("HH:mm")
+                    @if (!Model.KlinikSaatleri.TryGetValue(aralik.Gun, out var plan) ||
+                         !plan.Kapsar(aralik.BaslangicSaati, aralik.BitisSaati))
+                    {
+                        <strong class="text-danger"> · Klinik saatleri dışında</strong>
+                    }
                 </span>
 
                 <form asp-action="MusaitlikSil"
@@ -81,4 +94,40 @@ else
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const gun = document.getElementById("Gun");
+            const bas = document.getElementById("BaslangicSaati");
+            const bit = document.getElementById("BitisSaati");
+            const ekle = document.getElementById("aralikEkle");
+            const bilgi = document.getElementById("saatBilgi");
+
+            function kontrol() {
+                const secim = gun.selectedOptions[0];
+                const ilk = secim?.dataset.ilk;
+                const son = secim?.dataset.son;
+                const acik = Boolean(ilk && son);
+                for (const saat of [bas, bit]) {
+                    saat.disabled = !acik;
+                    saat.min = ilk || "";
+                    saat.max = son || "";
+                }
+                let mesaj = "";
+                if (!acik && gun.value)
+                    mesaj = "Klinik bu gün kapalı.";
+                else if (acik && [bas, bit].some(s => s.value && (s.value < ilk || s.value > son)))
+                    mesaj = "Saatler " + ilk + " – " + son + " aralığında olmalı.";
+                else if (acik && bas.value && bit.value && bas.value >= bit.value)
+                    mesaj = "Bitiş saati başlangıçtan sonra olmalı.";
+                bilgi.textContent = mesaj;
+                ekle.disabled = !acik || !bas.value || !bit.value || Boolean(mesaj);
+            }
+            gun.addEventListener("change", kontrol);
+            for (const saat of [bas, bit]) {
+                saat.addEventListener("input", kontrol);
+                saat.addEventListener("change", kontrol);
+            }
+            kontrol();
+        })();
+    </script>
 }

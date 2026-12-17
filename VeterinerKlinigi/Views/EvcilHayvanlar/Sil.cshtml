@@ -8,7 +8,10 @@
 
 <p><strong>@Model.Ad</strong> adlı hayvanın kaydını silmek istiyor musun?</p>
 
+<p>Silme işlemi hayvana bağlı aşı kayıtlarını da kaldırır.</p>
+
 <form asp-action="Sil" asp-route-id="@Model.Id" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-2" role="alert"></div>
     <button type="submit" class="btn btn-danger">Kaydı sil</button>
     <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
 </form>

@@ -1,0 +1,67 @@
+@model RandevuDuzenleFormu
+@using System.Globalization
+@{
+    ViewData["Title"] = "Randevuyu düzenle";
+    var kayit = Model.Randevu;
+    var dilim = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
+    var onceki = TimeZoneInfo.ConvertTimeFromUtc(kayit.BaslangicUtc, dilim);
+    var turkce = CultureInfo.GetCultureInfo("tr-TR");
+    var gun = Model.Tarih.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var bugun = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, dilim).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
+<h1>Randevuyu düzenle</h1>
+<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<div class="alert alert-info">
+    <strong>@kayit.EvcilHayvan.Ad · @kayit.Hizmet.Ad</strong>
+    <p class="mb-1">@kayit.VeterinerHekim.AdSoyad · @onceki.ToString("dd MMMM yyyy HH:mm", turkce)</p>
+    <p class="mb-0">Süre @kayit.SureDakika dk · Ücret @kayit.Ucret.ToString("C2", turkce)</p>
+</div>
+<p>Hekimi veya zamanı değiştirince randevun yeniden onaya gider. Kaydedene kadar önceki randevun geçerlidir.</p>
+<form asp-action="Duzenle" asp-route-id="@kayit.Id" method="get" class="row g-3 align-items-end mb-4">
+    <div class="col-md-6">
+        <label for="yeniTarih" class="form-label">Yeni tarih</label>
+        <input type="date" name="tarih" id="yeniTarih" value="@gun" min="@bugun" class="form-control" required />
+    </div>
+    <div class="col-md-6">
+        <button type="submit" class="btn btn-primary">Uygun saatleri göster</button>
+    </div>
+</form>
+<h2 class="h5">@Model.Tarih.ToString("dd MMMM yyyy dddd", turkce) · Türkiye saati</h2>
+@if (Model.Saatler.Count == 0)
+{
+    <p>Bu gün için başka uygun saat yok. Farklı bir tarih seçebilirsin.</p>
+}
+else
+{
+    <form method="post" asp-action="Duzenle" asp-route-id="@kayit.Id" id="planKaydet" class="mb-3">
+        <input type="hidden" name="tarih" value="@gun" />
+        <input type="hidden" name="planKodu" value="@kayit.PlanKodu()" />
+        <label for="secim" class="form-label">Yeni hekim ve saat</label>
+        <select class="form-select mb-3" name="secim" id="secim" required>
+            <option value="">Hekim ve saat seç</option>
+            @foreach (var saat in Model.Saatler)
+            {
+                var baslangic = saat.Baslangic.ToString("HH:mm", CultureInfo.InvariantCulture);
+                var deger = $"{saat.HekimId}|{baslangic}";
+                <option value="@deger">@saat.HekimAdi · @baslangic – @saat.Bitis.ToString("HH:mm")</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-success">Değişikliği kaydet</button>
+    </form>
+    <p id="tarihUyarisi" role="status" hidden>Yeni tarih için önce uygun saatleri göster.</p>
+    <script>
+        const tarihAlani = document.getElementById("yeniTarih");
+        const planFormu = document.getElementById("planKaydet");
+        function tarihKontrol() {
+            const degisti = tarihAlani.value !== planFormu.elements.tarih.value;
+            planFormu.hidden = degisti;
+            planFormu.querySelector("button").disabled = degisti;
+            document.getElementById("tarihUyarisi").hidden = !degisti;
+            if (degisti) planFormu.elements.secim.value = "";
+        }
+        tarihAlani.addEventListener("input", tarihKontrol);
+        window.addEventListener("pageshow", tarihKontrol);
+        tarihKontrol();
+    </script>
+}
+<a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>

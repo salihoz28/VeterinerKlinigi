@@ -18,13 +18,37 @@ public class RandevuServisi
         _context = context;
     }
 
-    public async Task<(int? RandevuId, string? Hata)> OlusturAsync(
-        string sahipId,
-        int hayvanId,
-        int hekimId,
-        int hizmetId,
-        DateOnly tarih,
-        TimeOnly saat)
+    public Task<(int? RandevuId, string? Hata)> OlusturAsync(
+        string sahipId, int hayvanId, int hekimId, int hizmetId, DateOnly tarih, TimeOnly saat)
+    {
+        return KaydetAsync(sahipId, hayvanId, hekimId, hizmetId, tarih, saat);
+    }
+
+    private IQueryable<Randevu> DuzenlenebilirRandevular(string sahipId)
+    {
+        var simdi = DateTime.UtcNow;
+        return _context.Randevular.Where(r =>
+            r.EvcilHayvan.SahipId == sahipId && r.BaslangicUtc > simdi &&
+            (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi));
+    }
+
+    public Task<Randevu?> DuzenlenecekRandevuyuGetirAsync(int id, string sahipId)
+    {
+        return DuzenlenebilirRandevular(sahipId).AsNoTracking()
+            .Include(r => r.Hizmet).Include(r => r.EvcilHayvan).Include(r => r.VeterinerHekim)
+            .SingleOrDefaultAsync(r => r.Id == id);
+    }
+
+    public Task<(int? RandevuId, string? Hata)> DuzenleAsync(
+        string sahipId, int id, int hekimId, DateOnly tarih, TimeOnly saat, string planKodu)
+    {
+        // Hayvanı ve hizmeti yalnızca mevcut randevudan al.
+        return KaydetAsync(sahipId, 0, hekimId, 0, tarih, saat, id, planKodu);
+    }
+
+    private async Task<(int? RandevuId, string? Hata)> KaydetAsync(
+        string sahipId, int hayvanId, int hekimId, int hizmetId, DateOnly tarih, TimeOnly saat,
+        int? duzenlenenId = null, string? planKodu = null)
     {
         if (tarih == DateOnly.MaxValue || tarih == DateOnly.MinValue)
             return (null, "Geçerli bir randevu tarihi seç.");
@@ -42,6 +66,20 @@ public class RandevuServisi
         {
             await using var islem = await _context.Database
                 .BeginTransactionAsync(IsolationLevel.Serializable);
+
+            Randevu? mevcut = null;
+            if (duzenlenenId is int id)
+            {
+                mevcut = await DuzenlenebilirRandevular(sahipId).SingleOrDefaultAsync(r => r.Id == id);
+                if (mevcut is null || mevcut.PlanKodu() != planKodu)
+                    return (null, "Randevu değişmiş veya artık düzenlenemiyor. Sayfayı yenile.");
+
+                if (mevcut.VeterinerHekimId == hekimId && mevcut.BaslangicUtc == baslangicUtc)
+                    return (null, "Farklı bir hekim veya saat seç.");
+
+                hayvanId = mevcut.EvcilHayvanId;
+                hizmetId = mevcut.HizmetId;
+            }
 
             var hayvanSahibineAit = await _context.EvcilHayvanlar
                 .AnyAsync(h => h.Id == hayvanId && h.SahipId == sahipId);
@@ -62,10 +100,15 @@ public class RandevuServisi
                 return (null, "Seçilen hekim bu hizmeti vermiyor.");
             }
 
-            var bitisZamani = saat.ToTimeSpan()
-                + TimeSpan.FromMinutes(hizmet.SureDakika);
+            // Yeniden planlamada ilk kaydın ücretini ve süresini koru.
+            var sureDakika = mevcut?.SureDakika ?? hizmet.SureDakika;
+            if (sureDakika <= 0 || sureDakika >= 1440)
+                return (null, "Hizmet süresi geçersiz.");
 
-            if (hizmet.SureDakika <= 0 || bitisZamani >= TimeSpan.FromDays(1))
+            var bitisZamani = saat.ToTimeSpan()
+                + TimeSpan.FromMinutes(sureDakika);
+
+            if (bitisZamani >= TimeSpan.FromDays(1))
             {
                 return (null, "Hizmet süresi aynı gün içinde tamamlanmalı.");
             }
@@ -90,9 +133,13 @@ public class RandevuServisi
                 return (null, "Hizmetin tamamı hekimin müsaitlik aralığına sığmıyor.");
             }
 
-            var bitisUtc = baslangicUtc.AddMinutes(hizmet.SureDakika);
+            var bitisUtc = baslangicUtc.AddMinutes(sureDakika);
 
-            var cakismaVar = await _context.Randevular.AnyAsync(r =>
+            var digerleri = _context.Randevular.AsQueryable();
+            if (duzenlenenId is int kendiId)
+                digerleri = digerleri.Where(r => r.Id != kendiId);
+
+            var cakismaVar = await digerleri.AnyAsync(r =>
                 (r.VeterinerHekimId == hekimId || r.EvcilHayvanId == hayvanId) &&
                 (r.Durum == RandevuDurumu.Bekliyor ||
                  r.Durum == RandevuDurumu.Onaylandi) &&
@@ -104,19 +151,21 @@ public class RandevuServisi
                 return (null, "Bu saatlerde hekimin veya hayvanın başka bir randevusu var.");
             }
 
-            var randevu = new Randevu
+            var randevu = mevcut ?? new Randevu
             {
                 EvcilHayvanId = hayvanId,
-                VeterinerHekimId = hekimId,
                 HizmetId = hizmetId,
-                BaslangicUtc = baslangicUtc,
-                BitisUtc = bitisUtc,
-                SureDakika = hizmet.SureDakika,
-                Ucret = hizmet.Ucret,
-                Durum = RandevuDurumu.Bekliyor
+                SureDakika = sureDakika,
+                Ucret = hizmet.Ucret
             };
+            randevu.VeterinerHekimId = hekimId;
+            randevu.BaslangicUtc = baslangicUtc;
+            randevu.BitisUtc = bitisUtc;
+            randevu.Durum = RandevuDurumu.Bekliyor;
 
-            _context.Randevular.Add(randevu);
+            if (mevcut is null)
+                _context.Randevular.Add(randevu);
+
             await _context.SaveChangesAsync();
             await islem.CommitAsync();
 
@@ -130,7 +179,7 @@ public class RandevuServisi
         }
     }
     public async Task<List<UygunRandevuSaati>> UygunSaatleriGetirAsync(
-    string sahipId, int hayvanId, int hizmetId, DateOnly tarih)
+        string sahipId, int hayvanId, int hizmetId, DateOnly tarih, int? duzenlenenId = null)
     {
         var sonuc = new List<UygunRandevuSaati>();
 
@@ -142,10 +191,24 @@ public class RandevuServisi
             return sonuc;
         }
 
-        var sureDakika = await _context.Hizmetler
-            .Where(h => h.Id == hizmetId)
-            .Select(h => (int?)h.SureDakika)
-            .SingleOrDefaultAsync();
+        int? sureDakika;
+        var randevular = _context.Randevular.AsQueryable();
+        if (duzenlenenId is int id)
+        {
+            // Yalnızca bu üyeye ait değiştirilebilir kayıt çakışmadan çıkarılır.
+            sureDakika = await DuzenlenebilirRandevular(sahipId)
+                .Where(r => r.Id == id && r.EvcilHayvanId == hayvanId && r.HizmetId == hizmetId)
+                .Select(r => (int?)r.SureDakika)
+                .SingleOrDefaultAsync();
+            randevular = randevular.Where(r => r.Id != id);
+        }
+        else
+        {
+            sureDakika = await _context.Hizmetler
+                .Where(h => h.Id == hizmetId)
+                .Select(h => (int?)h.SureDakika)
+                .SingleOrDefaultAsync();
+        }
 
         if (sureDakika is null || sureDakika <= 0 || sureDakika >= 24 * 60)
         {
@@ -194,7 +257,7 @@ public class RandevuServisi
 
         var hekimIdleri = araliklar.Select(a => a.HekimId).Distinct().ToList();
 
-        var doluRandevular = await _context.Randevular
+        var doluRandevular = await randevular
             .Where(r =>
                 (hekimIdleri.Contains(r.VeterinerHekimId) || r.EvcilHayvanId == hayvanId) &&
                 (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi) &&
@@ -281,14 +344,19 @@ public class RandevuServisi
     }
 
     public async Task<bool> KararVerAsync(
-        int randevuId, string kullaniciId, bool adminMi, bool onayla)
+        int randevuId, string kullaniciId, bool adminMi, bool onayla, int hekimId, long baslangicTik)
     {
+        if (baslangicTik <= 0 || baslangicTik > DateTime.MaxValue.Ticks)
+            return false;
+
+        var baslangic = new DateTime(baslangicTik, DateTimeKind.Utc);
         var yeniDurum = onayla
             ? RandevuDurumu.Onaylandi
             : RandevuDurumu.Reddedildi;
 
         var degisenSatirSayisi = await YetkiliBekleyenRandevular(kullaniciId, adminMi)
-            .Where(r => r.Id == randevuId)
+            .Where(r => r.Id == randevuId && r.VeterinerHekimId == hekimId &&
+                        r.BaslangicUtc == baslangic)
             .ExecuteUpdateAsync(alanlar =>
                 alanlar.SetProperty(r => r.Durum, yeniDurum));
 
@@ -357,5 +425,18 @@ public class RandevuServisi
                 alanlar.SetProperty(r => r.Durum, RandevuDurumu.IptalEdildi));
 
         return degisenSatirSayisi == 1;
+    }
+
+    public async Task<bool> SilAsync(int id, string sahipId)
+    {
+        // İptal ve ret dışındaki kayıtlar ile notlu muayeneler silinemez.
+        var silinen = await _context.Randevular
+            .Where(r => r.Id == id && r.EvcilHayvan.SahipId == sahipId &&
+                        r.MuayeneNotu == null &&
+                        (r.Durum == RandevuDurumu.IptalEdildi ||
+                         r.Durum == RandevuDurumu.Reddedildi))
+            .ExecuteDeleteAsync();
+
+        return silinen == 1;
     }
 }

@@ -51,6 +51,8 @@ else
                             <div class="d-flex gap-2">
                                 <form asp-action="Onayla" asp-route-id="@randevu.Id"
                                       method="post">
+                                    <input type="hidden" name="hekimId" value="@randevu.VeterinerHekimId" />
+                                    <input type="hidden" name="baslangicTik" value="@randevu.BaslangicUtc.Ticks" />
                                     <button type="submit" class="btn btn-sm btn-success">
                                         Onayla
                                     </button>
@@ -58,6 +60,8 @@ else
 
                                 <form asp-action="Reddet" asp-route-id="@randevu.Id"
                                       method="post">
+                                    <input type="hidden" name="hekimId" value="@randevu.VeterinerHekimId" />
+                                    <input type="hidden" name="baslangicTik" value="@randevu.BaslangicUtc.Ticks" />
                                     <button type="submit" class="btn btn-sm btn-outline-danger">
                                         Reddet
                                     </button>

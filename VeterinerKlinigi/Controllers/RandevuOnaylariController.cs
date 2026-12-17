@@ -37,19 +37,19 @@ public class RandevuOnaylariController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Onayla([FromRoute] int id)
+    public Task<IActionResult> Onayla([FromRoute] int id, [FromForm] int hekimId, [FromForm] long baslangicTik)
     {
-        return KarariKaydet(id, onayla: true);
+        return KarariKaydet(id, hekimId, baslangicTik, onayla: true);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Reddet([FromRoute] int id)
+    public Task<IActionResult> Reddet([FromRoute] int id, [FromForm] int hekimId, [FromForm] long baslangicTik)
     {
-        return KarariKaydet(id, onayla: false);
+        return KarariKaydet(id, hekimId, baslangicTik, onayla: false);
     }
 
-    private async Task<IActionResult> KarariKaydet(int id, bool onayla)
+    private async Task<IActionResult> KarariKaydet(int id, int hekimId, long baslangicTik, bool onayla)
     {
         var kullaniciId = _userManager.GetUserId(User);
 
@@ -59,11 +59,11 @@ public class RandevuOnaylariController : Controller
         }
 
         var kaydedildi = await _randevuServisi.KararVerAsync(
-            id, kullaniciId, User.IsInRole("Admin"), onayla);
+            id, kullaniciId, User.IsInRole("Admin"), onayla, hekimId, baslangicTik);
 
         if (!kaydedildi)
         {
-            TempData["UyariMesaji"] = "Bu randevu işlem yapabileceğin bekleyen kayıtlar arasında bulunamadı.";
+            TempData["UyariMesaji"] = "Randevu değişti veya artık onay beklemiyor. Güncel listeyi kontrol et.";
         }
         else
         {

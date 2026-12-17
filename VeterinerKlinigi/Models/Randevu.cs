@@ -32,4 +32,7 @@ public class Randevu
 
     [StringLength(2000)]
     public string? MuayeneNotu { get; set; }
+
+    // Açık kalmış bir formun farklı bir planı onaylamasını veya değiştirmesini önler.
+    public string PlanKodu() => $"{VeterinerHekimId}-{BaslangicUtc.Ticks}-{(int)Durum}";
 }

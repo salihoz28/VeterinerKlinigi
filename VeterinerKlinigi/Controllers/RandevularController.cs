@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.Globalization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -153,5 +154,83 @@ public class RandevularController : Controller
         }
 
         return View("Al", form);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Duzenle([FromRoute] int id, [FromQuery] DateOnly? tarih)
+    {
+        var sahipId = _userManager.GetUserId(User);
+        if (sahipId is null) return Forbid();
+
+        return await DuzenlemeFormu(id, sahipId, tarih);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Duzenle([FromRoute] int id, [FromForm] DateOnly? tarih,
+        [FromForm] string? secim, [FromForm] string? planKodu)
+    {
+        var sahipId = _userManager.GetUserId(User);
+        if (sahipId is null) return Forbid();
+
+        var parcalar = (secim ?? "").Split('|');
+        if (!ModelState.IsValid || tarih is null || string.IsNullOrWhiteSpace(planKodu) ||
+            parcalar.Length != 2 || !int.TryParse(parcalar[0], out var hekimId) || hekimId <= 0 ||
+            !TimeOnly.TryParseExact(parcalar[1], "HH:mm", CultureInfo.InvariantCulture,
+                                    DateTimeStyles.None, out var saat))
+        {
+            ModelState.AddModelError("", "Tarih, hekim ve saat seçimini kontrol et.");
+            return await DuzenlemeFormu(id, sahipId, tarih);
+        }
+
+        var sonuc = await _randevuServisi.DuzenleAsync(
+            sahipId, id, hekimId, tarih.Value, saat, planKodu);
+
+        if (sonuc.Hata is not null)
+        {
+            ModelState.AddModelError("", sonuc.Hata);
+            return await DuzenlemeFormu(id, sahipId, tarih);
+        }
+
+        TempData["BasariMesaji"] = "Randevun güncellendi ve yeniden onaya gönderildi.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    private async Task<IActionResult> DuzenlemeFormu(int id, string sahipId, DateOnly? tarih)
+    {
+        var kayit = await _randevuServisi.DuzenlenecekRandevuyuGetirAsync(id, sahipId);
+        if (kayit is null) return NotFound();
+
+        var dilim = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
+        var onceki = TimeZoneInfo.ConvertTimeFromUtc(kayit.BaslangicUtc, dilim);
+        var gun = tarih ?? DateOnly.FromDateTime(onceki);
+        var saatler = await _randevuServisi.UygunSaatleriGetirAsync(
+            sahipId, kayit.EvcilHayvanId, kayit.HizmetId, gun, kayit.Id);
+
+        if (gun == DateOnly.FromDateTime(onceki))
+        {
+            saatler.RemoveAll(s => s.HekimId == kayit.VeterinerHekimId &&
+                                   s.Baslangic == TimeOnly.FromDateTime(onceki));
+        }
+
+        return View("Duzenle", new RandevuDuzenleFormu
+        {
+            Randevu = kayit, Tarih = gun, Saatler = saatler
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Sil([FromRoute] int id, [FromForm] bool onay)
+    {
+        var sahipId = _userManager.GetUserId(User);
+        if (sahipId is null) return Forbid();
+
+        if (onay && await _randevuServisi.SilAsync(id, sahipId))
+            TempData["BasariMesaji"] = "Randevu kaydı silindi.";
+        else
+            TempData["UyariMesaji"] = "Bu randevu silinemedi. Yalnızca iptal edilen veya reddedilen kaydı onaylayarak silebilirsin.";
+
+        return RedirectToAction(nameof(Index));
     }
 }

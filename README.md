@@ -1,6 +1,6 @@
 # HappyPet · Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
-- **Öğrenci numarası** — [ÖĞRENCİ NUMARANI YAZ]
+- **Öğrenci numarası** — B241210034
 - **Adı ve soyadı** — Muhammed Salih Özdemir
 - **Ders grubu** — 1.A
 - **GitHub** — [salihoz28/VeterinerKlinigi](https://github.com/salihoz28/VeterinerKlinigi)

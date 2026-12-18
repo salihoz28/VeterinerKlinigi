@@ -1,0 +1,58 @@
+@model VeterinerKlinigi.Models.SaglikKarnesi
+@{
+    ViewData["Title"] = "Sağlık karnesi";
+    var h = Model.Hayvan;
+    var bolge = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
+}
+<div class="container py-3">
+    <div class="d-flex flex-wrap justify-content-between gap-2 d-print-none mb-3">
+        <a asp-controller="EvcilHayvanlar" asp-action="Index">← Hayvanlarım</a>
+        <button type="button" onclick="window.print()" class="btn btn-outline-primary">Yazdır / PDF kaydet</button>
+    </div>
+    <section class="rounded-3 p-4 mb-4" style="background:#edf3ff;border-left:5px solid #214bc2">
+        <div class="fw-bold text-primary">HappyPet · Sağlık karnesi</div>
+        <h1 class="mt-2">@h.Ad</h1>
+        <p>@h.Tur · @h.Irk · @h.Kilo.ToString("0.##") kg</p>
+        <p>Doğum tarihi <strong>@h.DogumTarihi.ToString("dd.MM.yyyy")</strong></p>
+        <span class="badge bg-primary">@Model.Asilar.Count aşı kaydı</span>
+        <span class="badge bg-success">@Model.Muayeneler.Count tamamlanan muayene</span>
+    </section>
+    <h2 class="h4">Aşı geçmişi</h2>
+    @if (Model.Asilar.Count == 0)
+    {
+        <p>Henüz aşı kaydı bulunmuyor.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead><tr><th>Aşı</th><th>Uygulama tarihi</th><th>Sonraki doz</th></tr></thead>
+                <tbody>
+                @foreach (var a in Model.Asilar)
+                {
+                    <tr>
+                        <td>@a.AsiAdi</td>
+                        <td>@a.UygulamaTarihi.ToString("dd.MM.yyyy")</td>
+                        <td>@(a.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "Belirtilmedi")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    <h2 class="h4 mt-4">Tamamlanan muayeneler</h2>
+    @if (Model.Muayeneler.Count == 0)
+    {
+        <p>Henüz tamamlanmış muayene bulunmuyor.</p>
+    }
+    @foreach (var m in Model.Muayeneler)
+    {
+        var yerel = TimeZoneInfo.ConvertTimeFromUtc(m.BaslangicUtc, bolge);
+        <article class="border rounded-3 p-3 mb-3" style="break-inside:avoid">
+            <h3 class="h5">@m.Hizmet · @yerel.ToString("dd.MM.yyyy HH:mm")</h3>
+            <p class="text-muted">Veteriner hekim · @m.Hekim</p>
+            <strong>Muayene notu</strong>
+            <p class="mb-0" style="white-space:pre-wrap;overflow-wrap:anywhere">@(string.IsNullOrWhiteSpace(m.Not) ? "Not girilmedi." : m.Not)</p>
+        </article>
+    }
+</div>

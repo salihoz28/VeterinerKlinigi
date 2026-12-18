@@ -1,6 +1,6 @@
 # HappyPet · Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
-- **Öğrenci numarası** — [ÖĞRENCİ NUMARANI YAZ]
+- **Öğrenci numarası** — B241210034
 - **Adı ve soyadı** — Muhammed Salih Özdemir
 - **Ders grubu** — 1.A
 - **GitHub** — [salihoz28/VeterinerKlinigi](https://github.com/salihoz28/VeterinerKlinigi)
@@ -12,9 +12,9 @@ HappyPet tek bir veteriner kliniğinin randevularını, aşı takvimini ve muaye
 
 | Rol | Erişebildiği işlemler |
 | --- | --- |
-| Üye | Birden fazla hayvan ve aşı kaydı yönetme, kendi randevularını görüntüleme, oluşturma, düzenleme, iptal etme ve uygun kayıtları silme |
+| Üye | Birden fazla hayvan ve aşı kaydı yönetme, kendi randevularını görüntüleme, oluşturma, düzenleme, iptal etme ve uygun kayıtları silme, aşı hatırlatmalarını ve sağlık karnesini görüntüleme |
 | Veteriner | Kendisine atanmış talepleri onaylama veya reddetme, muayeneyi notla tamamlama ve kendi geçmiş muayenelerini inceleme |
-| Admin | Klinik saatleri, hizmetler, hekimler, uzmanlıklar ve müsaitlikleri yönetme, Klinik paneli menüsünden randevu taleplerini değerlendirme |
+| Admin | Klinik saatleri, hizmetler, hekimler, uzmanlıklar ve müsaitlikleri yönetme, Klinik paneli menüsünden randevu taleplerini değerlendirme ve randevu istatistiklerini inceleme |
 
 ![HappyPet üye ana sayfası ve hızlı erişim bağlantıları](docs/ekranlar/ana-sayfa.webp)
 
@@ -22,9 +22,17 @@ HappyPet tek bir veteriner kliniğinin randevularını, aşı takvimini ve muaye
 
 ### Üye işlemleri
 
+**Aşı hatırlatmaları** ana sayfada tarihi geçmiş dozları, bugünkü dozları ve önümüzdeki yedi gün içinde planlananları gösterir. Örnekte Pıttık’ın 20 Aralık 2026 tarihli dozuna iki gün kalmıştır. Üye, “Aşı geçmişi” bağlantısıyla ilgili hayvanın kayıtlarına ulaşabilir.
+
+![20 Aralık 2026 tarihli sonraki doza iki gün kaldığını gösteren ana sayfa uyarısı](docs/ekranlar/asi-hatirlatma.webp)
+
 **Hayvanlarım** ekranında üye, hesabına bağlı hayvanların bilgilerini düzenleyebilir ve aşı geçmişini açabilir. Örnek kayıtta Pamuk, 28 Aralık 2024 doğumlu ve 4,25 kg ağırlığında bir tekir kedidir.
 
 ![Pamuk’un Hayvanlarım ekranındaki kaydı](docs/ekranlar/hayvanlar.webp)
+
+**Sağlık karnesi** seçilen hayvanın profilini, aşı geçmişini ve tamamlanan muayenelerini bir araya getirir. Pıttık’ın karnesinde 6 Aralık 2026 tarihli aşı kaydı ile 14 Aralık 2026 tarihli diş kontrolü ve hekimin notu yer alır. Üye, tarayıcının yazdırma ekranından karneyi yazdırabilir veya PDF olarak kaydedebilir.
+
+![Pıttık’ın sağlık karnesinde bir aşı kaydı ve bir tamamlanmış muayene](docs/ekranlar/saglik-karnesi.webp)
 
 **Randevu al** ekranında üye hayvanı, hizmeti ve tarihi seçer. Uygun saatleri sorguladıktan sonra hekimi ve saati tek listeden seçerek talebini gönderir.
 
@@ -51,6 +59,10 @@ HappyPet tek bir veteriner kliniğinin randevularını, aşı takvimini ve muaye
 **Randevu onayları.** Yönetici farklı hekimlere atanmış talepleri birlikte inceleyebilir. Görselde 7, 8 ve 9 numaralı kayıtlarla birlikte Pamuk’un Salih Özdemir’e atanmış 12 numaralı diş kontrolü talebi de yer alır.
 
 ![Klinik genelinde onay bekleyen dört talep](docs/ekranlar/yonetim-onay.webp)
+
+**Randevu istatistikleri** randevuları Türkiye saatine göre başlangıç tarihleriyle gruplar. 18 Aralık 2026 için randevu yoktur. Aralık ayındaki 12 randevunun 5’i onay bekliyor, 1’i onaylanmış, 2’si tamamlanmış, 3’ü iptal edilmiş ve 1’i reddedilmiştir. Aylık toplam, ayın ilerleyen günlerindeki randevuları da kapsar.
+
+![18 Aralık 2026 tarihli yönetici panelinde günlük ve aylık randevu dağılımı](docs/ekranlar/randevu-istatistikleri.webp)
 
 ### Veteriner işlemleri
 
@@ -293,25 +305,21 @@ MCP istemcisinde seçilen hayvan, hizmet, hekim ve saat bilgileri [üyenin rande
 
 ## MCP Inspector ile harici istemci testi
 
-### 1. Sunucu bağlantısı
 
-Inspector’da `deneme-randevu` adlı bağlantı için `streamable-http` seçildi ve sunucu adresi `https://localhost:7116/mcp` olarak girildi. Sonraki ekranlarda Tools sekmesinde üç araç listeleniyor.
 
-![MCP Inspector – Sunucu bağlantısı](docs/ekranlar/inspector-baglanti.webp)
-
-### 2. Aşı takvimi
+### 1. Aşı takvimi
 
 `asi_takvimini_getir` aracı, `hayvanId = 2` ve yaklaşan aşı filtresi kapalıyken Pamuk için bir kayıt döndürdü. Uygulama tarihi 6 Aralık 2026 olarak görünüyor. Sonraki doz tarihi boş (`null`). Bu sonuç REST API’deki kayıtla eşleşiyor.
 
 ![MCP Inspector – Aşı takvimi](docs/ekranlar/inspector-asi.webp)
 
-### 3. Uygun randevu saatleri
+### 2. Uygun randevu saatleri
 
 `uygun_randevu_saatlerini_getir` ile Pamuk için 21 Aralık 2026 tarihindeki diş kontrolü saatleri sorgulandı. Yanıtta Salih Özdemir için ilk üç seçenek 10.00–10.35, 10.15–10.50 ve 10.30–11.05 olarak listelendi. Her seçenek hizmet kartındaki 35 dakikalık süreyle uyumlu.
 
 ![MCP Inspector – Uygun randevu saatleri](docs/ekranlar/inspector-saat.webp)
 
-### 4. Randevu oluşturma formu
+### 3. Randevu oluşturma formu
 
 `randevu_olustur` formunda hayvan numarası 2, hekim ve hizmet numaraları 1 olarak girildi. Seçilen tarih 21 Aralık 2026, başlangıç saati 12.00 idi. Görsel yalnızca giriş değerlerini gösteriyor. Bu saat için kayıt oluştuğunu doğrulayan bir araç yanıtı görünmüyor.
 

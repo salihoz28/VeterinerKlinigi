@@ -1,0 +1,24 @@
+@model List<VeterinerKlinigi.ViewComponents.AsiHatirlatmaSatiri>
+<section class="my-4 p-3 p-md-4 border bg-white rounded-3 shadow-sm" aria-labelledby="asi-baslik">
+    <h2 id="asi-baslik" class="h4 fw-bold">Aşı hatırlatmaları</h2>
+    <p class="text-muted">Kayıtlı sonraki doz tarihlerine göre geçmiş ve önümüzdeki 7 gün içinde planlanan aşılar.</p>
+    <ul class="list-unstyled mb-0">
+    @foreach (var s in Model)
+    {
+        var renk = s.KalanGun < 0 ? "bg-danger" : s.KalanGun == 0 ? "bg-warning text-dark" : "bg-primary";
+        var bilgi = s.KalanGun < 0 ? $"{-s.KalanGun} gün geçti"
+            : s.KalanGun == 0 ? "Bugün" : $"{s.KalanGun} gün kaldı";
+        <li class="d-flex align-items-center flex-wrap gap-3 py-3 border-top">
+            <div class="me-auto text-break">
+                <strong>@s.Hayvan</strong> · @s.Asi
+                <div class="text-muted small">Sonraki doz · @s.Tarih.ToString("dd.MM.yyyy")</div>
+            </div>
+            <span class="badge rounded-pill @renk">@bilgi</span>
+            <a asp-controller="EvcilHayvanlar" asp-action="AsiGecmisi"
+               asp-route-id="@s.HayvanId" class="btn btn-sm btn-outline-primary">
+                Aşı geçmişi
+            </a>
+        </li>
+    }
+    </ul>
+</section>

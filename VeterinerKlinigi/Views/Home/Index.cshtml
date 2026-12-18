@@ -65,7 +65,10 @@
         </svg>
     </div>
 </section>
-
+@if (uye)
+{
+    @await Component.InvokeAsync("AsiHatirlatma")
+}
 <nav class="hp-quick" aria-label="Hızlı işlemler">
     @if (personel)
     {

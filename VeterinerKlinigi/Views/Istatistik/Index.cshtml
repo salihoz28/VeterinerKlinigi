@@ -1,0 +1,41 @@
+@model KlinikOzeti
+@{
+    ViewData["Title"] = "Klinik istatistikleri";
+    var gun = Model.Satirlar.Sum(x => x.Gun);
+    var ay = Model.Satirlar.Sum(x => x.Ay);
+    var donem = Model.Bugun.ToString("MMMM yyyy", new System.Globalization.CultureInfo("tr-TR"));
+}
+<section class="container py-4">
+    <div class="bg-white rounded-3 shadow-sm p-4">
+        <p class="text-primary fw-bold">HappyPet · Klinik paneli</p>
+        <h1 class="h2">Randevu istatistikleri</h1>
+        <p>@Model.Bugun.ToString("dd.MM.yyyy") · Türkiye saati</p>
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6"><div class="bg-primary text-white rounded-3 p-3">
+                Bugün <strong class="d-block fs-2">@gun</strong>
+            </div></div>
+            <div class="col-sm-6"><div class="bg-light rounded-3 p-3">
+                @donem <strong class="d-block fs-2">@ay</strong>
+            </div></div>
+        </div>
+        @if (ay == 0)
+        {
+            <p class="alert alert-info">Bu ay için kayıt bulunamadı.</p>
+        }
+        <table class="table align-middle">
+            <thead><tr><th>Durum</th><th>Bugün</th><th>Bu ay</th><th>Aylık pay</th></tr></thead>
+            <tbody>
+            @foreach (var s in Model.Satirlar)
+            {
+                var pay = ay == 0 ? 0 : (int)Math.Round(100.0 * s.Ay / ay);
+                <tr>
+                    <th scope="row">@s.Ad</th><td>@s.Gun</td><td>@s.Ay</td>
+                    <td><progress style="width:100%" value="@s.Ay" max="@Math.Max(1, ay)" aria-label="@s.Ad"></progress> %@(pay)</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        <p class="text-muted">Kayıtlar randevu başlangıcına göre sayılır. Aylık toplam gelecek günleri de kapsar. İptal edilen ve reddedilen kayıtlar toplama dahildir.</p>
+        <a asp-controller="RandevuOnaylari" asp-action="Index">Randevu onaylarını aç</a>
+    </div>
+</section>

@@ -45,6 +45,12 @@ else
                         <a asp-action="AsiGecmisi"
                            asp-route-id="@hayvan.Id"
                            class="btn btn-sm btn-outline-secondary">Aşı geçmişi</a>
+                        <a asp-controller="SaglikKarnesi"
+                           asp-action="Index"
+                           asp-route-id="@hayvan.Id"
+                           class="btn btn-sm btn-outline-success">
+                            Sağlık karnesi
+                        </a>
                     </td>
                 </tr>
             }

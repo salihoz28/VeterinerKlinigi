@@ -293,25 +293,21 @@ MCP istemcisinde seçilen hayvan, hizmet, hekim ve saat bilgileri [üyenin rande
 
 ## MCP Inspector ile harici istemci testi
 
-### 1. Sunucu bağlantısı
 
-Inspector’da `deneme-randevu` adlı bağlantı için `streamable-http` seçildi ve sunucu adresi `https://localhost:7116/mcp` olarak girildi. Sonraki ekranlarda Tools sekmesinde üç araç listeleniyor.
 
-![MCP Inspector – Sunucu bağlantısı](docs/ekranlar/inspector-baglanti.webp)
-
-### 2. Aşı takvimi
+### 1. Aşı takvimi
 
 `asi_takvimini_getir` aracı, `hayvanId = 2` ve yaklaşan aşı filtresi kapalıyken Pamuk için bir kayıt döndürdü. Uygulama tarihi 6 Aralık 2026 olarak görünüyor. Sonraki doz tarihi boş (`null`). Bu sonuç REST API’deki kayıtla eşleşiyor.
 
 ![MCP Inspector – Aşı takvimi](docs/ekranlar/inspector-asi.webp)
 
-### 3. Uygun randevu saatleri
+### 2. Uygun randevu saatleri
 
 `uygun_randevu_saatlerini_getir` ile Pamuk için 21 Aralık 2026 tarihindeki diş kontrolü saatleri sorgulandı. Yanıtta Salih Özdemir için ilk üç seçenek 10.00–10.35, 10.15–10.50 ve 10.30–11.05 olarak listelendi. Her seçenek hizmet kartındaki 35 dakikalık süreyle uyumlu.
 
 ![MCP Inspector – Uygun randevu saatleri](docs/ekranlar/inspector-saat.webp)
 
-### 4. Randevu oluşturma formu
+### 3. Randevu oluşturma formu
 
 `randevu_olustur` formunda hayvan numarası 2, hekim ve hizmet numaraları 1 olarak girildi. Seçilen tarih 21 Aralık 2026, başlangıç saati 12.00 idi. Görsel yalnızca giriş değerlerini gösteriyor. Bu saat için kayıt oluştuğunu doğrulayan bir araç yanıtı görünmüyor.
 

@@ -35,6 +35,7 @@ builder.Services.AddMcpServer()
     .WithTools<RandevuAraclari>();
 
 builder.Services.AddHttpContextAccessor();
+builder.AddMcpInspector();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -105,3 +106,4 @@ app.MapRazorPages();
 app.MapMcp("/mcp")
     .RequireAuthorization();
 app.Run();
+

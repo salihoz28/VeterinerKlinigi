@@ -1,0 +1,74 @@
+@page
+@model VeterinerKlinigi.Mcp.McpInspectorModel
+@{
+    Layout = null;
+    Response.Headers["Cache-Control"] = "no-store";
+    Response.Headers["Referrer-Policy"] = "no-referrer";
+    Response.Headers["X-Frame-Options"] = "DENY";
+}
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Inspector bağlantısı · Veteriner Kliniği</title>
+    <style>
+        * { box-sizing: border-box }
+        body { margin:0; background:#f2f6f5; color:#19373d; font:16px/1.55 system-ui,sans-serif }
+        main { max-width:650px; width:92%; margin:7vh auto; border:1px solid #dae5e1; background:white; border-radius:16px; padding:clamp(18px,4vw,36px) }
+        small { color:#146554; font-size:12px; font-weight:750; letter-spacing:1.2px }
+        h1 { margin:6px 0 14px; font-size:28px; line-height:1.2 }
+        p { margin:12px 0; color:#425f62 }
+        code { color:#125b4c; font-size:15px; overflow-wrap:anywhere }
+        button, input { padding:12px 16px; font:inherit; border-radius:8px }
+        button { cursor:pointer; background:#096858; border:0; color:white; font-weight:650 }
+        input { width:100%; margin:6px 0 10px; background:#f4f9f7; border:1px solid #b9ccc6 }
+        .note { font-size:14px; color:#854613 }
+        a { color:#146554; text-underline-offset:3px }
+    </style>
+</head>
+<body>
+<main>
+    <small>VETERİNER KLİNİĞİ · YEREL TEST</small>
+    <h1>Inspector bağlantısı</h1>
+    @if (Model.Uyari is not null)
+    {
+        <p role="alert">@Model.Uyari</p>
+    }
+    else if (Model.BaslikDegeri is null)
+    {
+        <p>Giriş yaptığın üye hesabıyla MCP araçlarını 10 dakika kullanabilirsin. Bu yetki randevu oluşturmayı da kapsar.</p>
+        <form method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit">10 dakikalık anahtar oluştur</button>
+        </form>
+    }
+    else
+    {
+        <p>Inspector’da <strong>deneme-randevu → Ayarlar → Özel Başlıklar</strong> bölümünde bir başlık ekle.</p>
+        <p>Başlık adı &nbsp; <code>Authorization</code></p>
+        <label for="deger">Başlık değeri · Bearer dâhil</label>
+        <input id="deger" type="password" readonly autocomplete="off" value="@Model.BaslikDegeri">
+        <button type="button" id="kopyala">Değeri kopyala</button>
+        <p id="bilgi" role="status">Başlık değerini yapıştır, ayarları kapat ve yeniden bağlan.</p>
+        <p class="note">Bu değer 10 dakika geçerlidir. Paylaşma ve GitHub’a ekleme. Testten sonra Inspector’daki başlığı kaldır. Çıkış yapsan da anahtar süresi dolana kadar çalışabilir.</p>
+        <a href="/McpInspector">Yeni anahtar için başa dön</a>
+        <script>
+        const alan = document.getElementById("deger");
+        const bilgi = document.getElementById("bilgi");
+        document.getElementById("kopyala").onclick = async function () {
+            try {
+                await navigator.clipboard.writeText(alan.value);
+                bilgi.textContent = "Kopyalandı. Değer alanına yapıştır. Bearer kelimesini ikinci kez yazma.";
+            } catch {
+                alan.focus();
+                alan.select();
+                bilgi.textContent = "Seçili değeri Ctrl+C ile kopyala.";
+            }
+        };
+        </script>
+    }
+    <p><a href="/McpTest">MCP test ekranına dön</a></p>
+</main>
+</body>
+</html>
